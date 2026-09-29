@@ -1,0 +1,22 @@
+{
+  "name": "@Maintenance-Request-System/auth",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./*": "./src/*.ts"
+  },
+  "scripts": {
+    "check-types": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@Maintenance-Request-System/db": "workspace:*",
+    "@better-auth/drizzle-adapter": "1.7.5",
+    "better-auth": "catalog:",
+    "drizzle-orm": "catalog:",
+    "zod": "catalog:"
+  },
+  "devDependencies": {
+    "@Maintenance-Request-System/config": "workspace:*",
+    "typescript": "catalog:"
+  }
+}

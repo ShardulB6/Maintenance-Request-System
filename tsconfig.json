@@ -1,0 +1,3 @@
+{
+  "extends": "@Maintenance-Request-System/config/tsconfig.base.json"
+}
