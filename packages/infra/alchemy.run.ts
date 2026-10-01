@@ -5,6 +5,9 @@ import * as Effect from "effect/Effect";
 import "varlock/auto-load";
 
 export const db = Cloudflare.D1.Database("database", {
+  // Alchemy discovers the existing remote database by its exact name.
+  // Expected remote ID: 7fa20d05-aadc-4510-b3cd-dcef5b790359.
+  name: "maintenance-request-system",
   migrations: "../../packages/db/src/migrations",
 });
 
