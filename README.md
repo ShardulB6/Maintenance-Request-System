@@ -74,7 +74,16 @@ If you want to add app-specific blocks instead of shared primitives, run the sha
 
 ## Environment Configuration
 
-Each app owns its environment schema in `.env.schema`. Varlock generates `src/env.ts` during installation; run `pnpm run env:generate` after changing a schema. Commit schemas, and keep secrets in ignored env files or your deployment platform.
+Keep local environment values in one ignored `.env` at the repository root:
+
+```dotenv
+VITE_SERVER_URL=http://localhost:3000
+BETTER_AUTH_URL=http://localhost:3000
+CORS_ORIGIN=http://localhost:3001
+BETTER_AUTH_SECRET=replace-with-a-random-secret-at-least-32-characters-long
+```
+
+The root `.env.schema` defines validation and public/secret visibility. Each app imports only the keys it needs through its own `.env.schema`; infrastructure and database tooling reuse the server's schema. Varlock generates `src/env.ts` during installation; run `pnpm run env:generate` after changing a schema. Commit schemas, and keep secrets in the ignored root `.env` or your deployment platform.
 
 Import the generated `ENV` accessor in application code. Shared database and auth packages receive configuration or initialized clients from the application. See [Varlock's monorepo guide](https://varlock.dev/guides/monorepos/).
 
@@ -82,7 +91,7 @@ For Cloudflare, Alchemy loads and validates deployment inputs with `varlock/auto
 
 Bun's automatic env loading is disabled in `bunfig.toml`; the framework integration or server bootstrap loads Varlock. Node deployments must include Varlock and its dependencies alongside the app schema.
 
-Run standalone Node/Bun tools that use Varlock from the owning app directory so they load that app's schema and env files. `env:generate` only generates TypeScript files; it does not initialize environment values in a subsequent command.
+Run standalone Node/Bun tools that use Varlock from the owning app directory so they load that app's schema, which imports values from the root `.env`. `env:generate` only generates TypeScript files; it does not initialize environment values in a subsequent command.
 
 ## Deployment
 
@@ -104,7 +113,7 @@ cd packages/infra && pnpm exec alchemy deploy --stage production
 
 ### Production origins
 
-- Required after the first deploy: set `CORS_ORIGIN` in `apps/server/.env` to the exact deployed web origin, such as `https://app.example.com`, then deploy the server again.
+- Required after the first deploy: set `CORS_ORIGIN` in the root `.env` to the exact deployed web origin, such as `https://app.example.com`, then deploy the server again.
 
 ## Git Hooks and Formatting
 
