@@ -4,11 +4,12 @@ export const Route = createFileRoute("/")({
   component: HomeComponent,
 });
 
-
 function HomeComponent() {
   return (
     <div className="container mx-auto max-w-3xl px-4 py-2">
-      <pre className="overflow-x-auto font-mono text-sm">Welcome to the Maintenance Request System</pre>
+      <pre className="overflow-x-auto font-mono text-sm">
+        Welcome to the Maintenance Request System
+      </pre>
       <div className="grid gap-6">
         <section className="rounded-lg border p-4">
           <h2 className="mb-2 font-medium">API Status</h2>
