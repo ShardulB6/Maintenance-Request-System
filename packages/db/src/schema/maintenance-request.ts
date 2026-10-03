@@ -1,7 +1,11 @@
 import { sql } from "drizzle-orm";
 import { sqliteTable, text, integer, index, check } from "drizzle-orm/sqlite-core";
+import z from "zod";
 
 import { user } from "./auth";
+
+export const maintenanceRequestIdSchema = z.string().min(1).brand<"MaintenanceRequestId">();
+export type MaintenanceRequestId = z.infer<typeof maintenanceRequestIdSchema>;
 
 export const maintenanceRequestCategories = ["plumbing", "electrical", "hvac", "general"] as const;
 export const maintenanceRequestPriorities = ["low", "normal", "high", "urgent"] as const;
@@ -16,7 +20,7 @@ export const maintenanceRequestStatuses = [
 export const maintenanceRequest = sqliteTable(
   "maintenance_requests",
   {
-    id: text("id").primaryKey(),
+    id: text("id").$type<MaintenanceRequestId>().primaryKey(),
     title: text("title").notNull(),
     description: text("description").notNull(),
     location: text("location").notNull(),
