@@ -1,2 +1,57 @@
-import { sqliteTable, text} from "drizzle-orm/sqlite-core";
-import {user} from "./auth"
+import { sql } from "drizzle-orm";
+import { sqliteTable, text, integer, index, check } from "drizzle-orm/sqlite-core";
+
+import { user } from "./auth";
+
+export const maintenanceRequestCategories = ["plumbing", "electrical", "hvac", "general"] as const;
+export const maintenanceRequestPriorities = ["low", "normal", "high", "urgent"] as const;
+export const maintenanceRequestStatuses = [
+  "open",
+  "in_progress",
+  "resolved",
+  "closed",
+  "cancelled",
+] as const;
+
+export const maintenanceRequest = sqliteTable(
+  "maintenance_requests",
+  {
+    id: text("id").primaryKey(),
+    title: text("title").notNull(),
+    description: text("description").notNull(),
+    location: text("location").notNull(),
+    category: text("category", { enum: maintenanceRequestCategories }).notNull(),
+    priority: text("priority", { enum: maintenanceRequestPriorities }).notNull().default("normal"),
+    status: text("status", { enum: maintenanceRequestStatuses }).notNull().default("open"),
+    requesterId: text("requester_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "restrict" }),
+    assignedToId: text("assigned_to_id").references(() => user.id, { onDelete: "set null" }),
+    createdAt: integer("created_at", { mode: "timestamp_ms" })
+      .default(sql`(cast(unixepoch('subsecond') * 1000 as integer))`)
+      .notNull(),
+    updatedAt: integer("updated_at", { mode: "timestamp_ms" })
+      .default(sql`(cast(unixepoch('subsecond') * 1000 as integer))`)
+      .$onUpdate(() => new Date())
+      .notNull(),
+    resolvedAt: integer("resolved_at", { mode: "timestamp_ms" }),
+    resolutionNotes: text("resolution_notes"),
+  },
+  (table) => [
+    index("maintenance_requests_requester_idx").on(table.requesterId),
+    index("maintenance_requests_assigned_to_idx").on(table.assignedToId),
+    index("maintenance_requests_status_idx").on(table.status),
+    check(
+      "maintenance_requests_category_check",
+      sql`${table.category} in ('plumbing', 'electrical', 'hvac', 'general')`,
+    ),
+    check(
+      "maintenance_requests_priority_check",
+      sql`${table.priority} in ('low', 'normal', 'high', 'urgent')`,
+    ),
+    check(
+      "maintenance_requests_status_check",
+      sql`${table.status} in ('open', 'in_progress', 'resolved', 'closed', 'cancelled')`,
+    ),
+  ],
+);
