@@ -37,6 +37,6 @@
     "postcss": "^8.5.28",
     "tailwindcss": "catalog:",
     "typescript": "catalog:",
-    "vite": "^8.2.2"
+    "vite": "catalog:"
   }
 }
