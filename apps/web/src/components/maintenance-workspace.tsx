@@ -181,23 +181,17 @@ function NewRequestForm({ onCreated }: { onCreated: (request: MaintenanceRequest
           <div className="grid gap-4 sm:grid-cols-2">
             <label className="space-y-2 text-sm font-medium">
               <span>Title</span>
-              <Input name="title" placeholder="e.g. Leaking kitchen tap" required maxLength={200} />
+              <Input name="title" required maxLength={200} />
             </label>
             <label className="space-y-2 text-sm font-medium">
               <span>Location</span>
-              <Input
-                name="location"
-                placeholder="e.g. Unit 204, kitchen"
-                required
-                maxLength={200}
-              />
+              <Input name="location" required maxLength={200} />
             </label>
           </div>
           <label className="block space-y-2 text-sm font-medium">
             <span>Description</span>
             <Textarea
               name="description"
-              placeholder="Describe the issue and any details that will help the technician."
               required
               maxLength={5000}
               rows={4}
@@ -279,7 +273,7 @@ function RequestCard({
         <div className="min-w-0 space-y-1">
           <h3 className="break-words text-lg font-semibold">{request.title}</h3>
           <p className="text-xs text-muted-foreground">
-            {canRespond && <>From {request.requesterName} · </>}Created {date(request.createdAt)}
+            From {request.requesterName} · Created {date(request.createdAt)}
           </p>
         </div>
         <span
@@ -329,7 +323,6 @@ function RequestCard({
             <span>Your response</span>
             <Textarea
               name="message"
-              placeholder="Let the requester know how you can help or share an update."
               required
               maxLength={5000}
               rows={3}
