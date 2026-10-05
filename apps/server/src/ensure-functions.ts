@@ -87,7 +87,7 @@ export function ensureCanViewRequest<T extends Request>(
   if (
     isAdmin(user) ||
     (isUser(user) && request.requesterId === user.id) ||
-    (isTechnician(user) && request.assignedToId === user.id)
+    (isTechnician(user) && (request.assignedToId === null || request.assignedToId === user.id))
   ) {
     return request as ViewableRequest<T>;
   }

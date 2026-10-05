@@ -59,3 +59,22 @@ export const maintenanceRequest = sqliteTable(
     ),
   ],
 );
+
+export const maintenanceResponse = sqliteTable(
+  "maintenance_responses",
+  {
+    id: text("id").primaryKey(),
+    requestId: text("request_id")
+      .$type<MaintenanceRequestId>()
+      .notNull()
+      .references(() => maintenanceRequest.id, { onDelete: "cascade" }),
+    technicianId: text("technician_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "restrict" }),
+    message: text("message").notNull(),
+    createdAt: integer("created_at", { mode: "timestamp_ms" })
+      .default(sql`(cast(unixepoch('subsecond') * 1000 as integer))`)
+      .notNull(),
+  },
+  (table) => [index("maintenance_responses_request_idx").on(table.requestId, table.createdAt)],
+);

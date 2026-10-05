@@ -1,0 +1,348 @@
+import { Button } from "@Maintenance-Request-System/ui/components/button";
+import { Input } from "@Maintenance-Request-System/ui/components/input";
+import { Textarea } from "@Maintenance-Request-System/ui/components/textarea";
+import { ClipboardList, MapPin, MessageSquare, Plus, RefreshCw, Send } from "lucide-react";
+import { useEffect, useState, type FormEvent } from "react";
+import { toast } from "sonner";
+
+import {
+  categories,
+  priorities,
+  createMaintenanceRequest,
+  getMaintenanceRequests,
+  respondToRequest,
+  type MaintenanceRequest,
+  type MaintenanceResponse,
+  type NewMaintenanceRequest,
+} from "@/lib/maintenance-requests";
+
+const statusLabels = {
+  open: "Open",
+  in_progress: "In progress",
+  resolved: "Resolved",
+  closed: "Closed",
+  cancelled: "Cancelled",
+};
+const date = (value: string) => new Date(value).toLocaleString();
+const message = (error: unknown) =>
+  error instanceof Error ? error.message : "Unable to save. Please try again.";
+
+function ErrorMessage({ error }: { error: string }) {
+  return error ? (
+    <p
+      role="alert"
+      className="rounded-lg border border-destructive/30 bg-destructive/10 p-3 text-sm text-destructive"
+    >
+      {error}
+    </p>
+  ) : null;
+}
+
+export function MaintenanceWorkspace({
+  role,
+  initialRequests,
+  initialError,
+}: {
+  role: "user" | "technician";
+  initialRequests: MaintenanceRequest[];
+  initialError: string;
+}) {
+  const [requests, setRequests] = useState(initialRequests);
+  const [error, setError] = useState(initialError);
+  const [refreshing, setRefreshing] = useState(false);
+  useEffect(() => {
+    setRequests(initialRequests);
+    setError(initialError);
+  }, [initialRequests, initialError]);
+
+  async function refresh() {
+    setRefreshing(true);
+    setError("");
+    try {
+      setRequests(await getMaintenanceRequests());
+    } catch (cause) {
+      setError(message(cause));
+    } finally {
+      setRefreshing(false);
+    }
+  }
+
+  function addResponse(id: string, response: MaintenanceResponse) {
+    setRequests((items) =>
+      items.map((item) =>
+        item.id === id
+          ? {
+              ...item,
+              assignedToId: response.technicianId,
+              technicianName: response.technicianName,
+              status: "in_progress",
+              updatedAt: response.createdAt,
+              responses: [...item.responses, response],
+            }
+          : item,
+      ),
+    );
+  }
+
+  return (
+    <div className="space-y-8">
+      {role === "user" && (
+        <NewRequestForm onCreated={(request) => setRequests((items) => [request, ...items])} />
+      )}
+      <section className="space-y-4" aria-labelledby="requests-heading">
+        <div className="flex flex-wrap items-start justify-between gap-4">
+          <div>
+            <h2 id="requests-heading" className="text-xl font-semibold">
+              {role === "user" ? "Your requests" : "Maintenance requests"}
+            </h2>
+            <p className="mt-1 text-sm text-muted-foreground">
+              {role === "user"
+                ? "Track your requests and read technician responses."
+                : "Reply to an unassigned request to take it on, or follow up on your assigned requests."}{" "}
+              Refresh to see the latest updates.
+            </p>
+          </div>
+          <Button variant="outline" onClick={refresh} disabled={refreshing}>
+            <RefreshCw className={refreshing ? "animate-spin" : ""} size={16} />
+            {refreshing ? "Refreshing…" : "Refresh"}
+          </Button>
+        </div>
+        <ErrorMessage error={error} />
+        {requests.length ? (
+          <div className="space-y-4">
+            {requests.map((request) => (
+              <RequestCard
+                key={request.id}
+                request={request}
+                canRespond={role === "technician"}
+                onResponse={addResponse}
+              />
+            ))}
+          </div>
+        ) : (
+          !error && (
+            <div className="rounded-xl border border-dashed p-10 text-center text-muted-foreground">
+              <ClipboardList className="mx-auto mb-3" size={28} />
+              <p className="font-medium">
+                {role === "user" ? "No requests yet" : "No requests available"}
+              </p>
+              <p className="mt-1 text-sm">
+                {role === "user"
+                  ? "Create your first maintenance request using the form above."
+                  : "New requests will appear here when you refresh."}
+              </p>
+            </div>
+          )
+        )}
+      </section>
+    </div>
+  );
+}
+
+function NewRequestForm({ onCreated }: { onCreated: (request: MaintenanceRequest) => void }) {
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+
+  async function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const form = event.currentTarget;
+    const data = new FormData(form);
+    setBusy(true);
+    setError("");
+    try {
+      const request = await createMaintenanceRequest({
+        title: String(data.get("title")),
+        description: String(data.get("description")),
+        location: String(data.get("location")),
+        category: data.get("category") as NewMaintenanceRequest["category"],
+        priority: data.get("priority") as NewMaintenanceRequest["priority"],
+      });
+      onCreated(request);
+      form.reset();
+      toast.success("Request created. A technician can now respond.");
+    } catch (cause) {
+      setError(message(cause));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <section className="rounded-xl border bg-card p-5 sm:p-6" aria-labelledby="new-request-heading">
+      <h2 id="new-request-heading" className="flex items-center gap-2 text-xl font-semibold">
+        <Plus size={20} />
+        Create a request
+      </h2>
+      <p className="mt-1 text-sm text-muted-foreground">
+        Tell us what needs fixing and where to find it.
+      </p>
+      <form onSubmit={submit} className="mt-5 space-y-4">
+        <fieldset disabled={busy} className="space-y-4">
+          <div className="grid gap-4 sm:grid-cols-2">
+            <label className="space-y-2 text-sm font-medium">
+              <span>Title</span>
+              <Input name="title" placeholder="e.g. Leaking kitchen tap" required maxLength={200} />
+            </label>
+            <label className="space-y-2 text-sm font-medium">
+              <span>Location</span>
+              <Input
+                name="location"
+                placeholder="e.g. Unit 204, kitchen"
+                required
+                maxLength={200}
+              />
+            </label>
+          </div>
+          <label className="block space-y-2 text-sm font-medium">
+            <span>Description</span>
+            <Textarea
+              name="description"
+              placeholder="Describe the issue and any details that will help the technician."
+              required
+              maxLength={5000}
+              rows={4}
+            />
+          </label>
+          <div className="grid gap-4 sm:grid-cols-2">
+            <label className="space-y-2 text-sm font-medium">
+              <span>Category</span>
+              <select
+                name="category"
+                defaultValue="general"
+                className="h-9 w-full border bg-background px-3 text-sm"
+              >
+                {categories.map((category) => (
+                  <option key={category} value={category}>
+                    {category === "hvac" ? "HVAC" : category[0].toUpperCase() + category.slice(1)}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label className="space-y-2 text-sm font-medium">
+              <span>Priority</span>
+              <select
+                name="priority"
+                defaultValue="normal"
+                className="h-9 w-full border bg-background px-3 text-sm"
+              >
+                {priorities.map((priority) => (
+                  <option key={priority} value={priority}>
+                    {priority[0].toUpperCase() + priority.slice(1)}
+                  </option>
+                ))}
+              </select>
+            </label>
+          </div>
+          <ErrorMessage error={error} />
+          <Button type="submit">
+            <Plus size={16} />
+            {busy ? "Creating…" : "Create request"}
+          </Button>
+        </fieldset>
+      </form>
+    </section>
+  );
+}
+
+function RequestCard({
+  request,
+  canRespond,
+  onResponse,
+}: {
+  request: MaintenanceRequest;
+  canRespond: boolean;
+  onResponse: (id: string, response: MaintenanceResponse) => void;
+}) {
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  async function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const form = event.currentTarget;
+    const data = new FormData(form);
+    setBusy(true);
+    setError("");
+    try {
+      const response = await respondToRequest(request.id, String(data.get("message")));
+      onResponse(request.id, response);
+      form.reset();
+      toast.success("Response sent to the requester.");
+    } catch (cause) {
+      setError(message(cause));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <article className="min-w-0 space-y-4 rounded-xl border bg-card p-5 sm:p-6">
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div className="min-w-0 space-y-1">
+          <h3 className="break-words text-lg font-semibold">{request.title}</h3>
+          <p className="text-xs text-muted-foreground">
+            {canRespond && <>From {request.requesterName} · </>}Created {date(request.createdAt)}
+          </p>
+        </div>
+        <span
+          className={`rounded-full px-3 py-1 text-xs font-medium ${request.status === "open" ? "bg-muted" : "bg-primary/10 text-primary"}`}
+        >
+          {statusLabels[request.status]}
+        </span>
+      </div>
+      <div className="flex flex-wrap gap-x-5 gap-y-2 text-sm text-muted-foreground">
+        <span className="flex items-center gap-1.5 break-words">
+          <MapPin size={14} className="shrink-0" />
+          {request.location}
+        </span>
+        <span className="capitalize">
+          {request.category === "hvac" ? "HVAC" : request.category}
+        </span>
+        <span className="capitalize">{request.priority} priority</span>
+      </div>
+      <p className="whitespace-pre-wrap break-words text-sm">{request.description}</p>
+      <p className="text-sm text-muted-foreground">
+        {request.technicianName
+          ? `Technician: ${request.technicianName}`
+          : "Awaiting a technician response"}
+      </p>
+      <div className="space-y-3 border-t pt-4">
+        <h4 className="flex items-center gap-2 text-sm font-medium">
+          <MessageSquare size={16} />
+          Technician responses
+        </h4>
+        {request.responses.length ? (
+          request.responses.map((response) => (
+            <div key={response.id} className="space-y-2 rounded-lg bg-muted/50 p-4">
+              <p className="text-xs text-muted-foreground">
+                <span className="font-medium text-foreground">{response.technicianName}</span> ·{" "}
+                {date(response.createdAt)}
+              </p>
+              <p className="whitespace-pre-wrap break-words text-sm">{response.message}</p>
+            </div>
+          ))
+        ) : (
+          <p className="text-sm text-muted-foreground">No responses yet.</p>
+        )}
+      </div>
+      {canRespond && (request.status === "open" || request.status === "in_progress") && (
+        <form onSubmit={submit} className="space-y-3 border-t pt-4">
+          <label className="block space-y-2 text-sm font-medium">
+            <span>Your response</span>
+            <Textarea
+              name="message"
+              placeholder="Let the requester know how you can help or share an update."
+              required
+              maxLength={5000}
+              rows={3}
+              disabled={busy}
+            />
+          </label>
+          <ErrorMessage error={error} />
+          <Button type="submit" disabled={busy}>
+            <Send size={16} />
+            {busy ? "Sending…" : "Send response"}
+          </Button>
+        </form>
+      )}
+    </article>
+  );
+}
