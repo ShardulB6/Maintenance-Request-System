@@ -37,19 +37,10 @@ export default function AuthPage({ role }: { role: PortalRole }) {
   }
 
   return (
-    <main className="mx-auto flex w-full max-w-5xl flex-col justify-center gap-10 px-5 py-12 md:flex-row md:items-center md:gap-20">
-      <section className="flex-1 space-y-6">
+    <main className="mx-auto flex min-h-dvh w-full max-w-5xl flex-col items-center justify-center gap-10 px-5 py-12 md:flex-row md:gap-20">
+      <section className="w-full space-y-6 md:flex-1">
         <p className="text-sm font-medium uppercase tracking-widest text-muted-foreground">
           Maintenance Request System
-        </p>
-        <h1 className="max-w-lg text-4xl font-semibold leading-tight tracking-tight md:text-5xl">
-          A better place.
-          <br />
-          <span className="text-muted-foreground">One request at a time.</span>
-        </h1>
-        <p className="max-w-md leading-relaxed text-muted-foreground">
-          Connect residents, technicians, and your management team. Sign in to keep maintenance
-          moving.
         </p>
         <nav aria-label="Choose your sign-in page" className="grid gap-3">
           {portals.map((item) => (

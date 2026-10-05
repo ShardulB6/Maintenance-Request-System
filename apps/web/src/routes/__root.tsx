@@ -1,8 +1,12 @@
 import { Toaster } from "@Maintenance-Request-System/ui/components/sonner";
-import { HeadContent, Outlet, createRootRouteWithContext } from "@tanstack/react-router";
-import { TanStackRouterDevtools } from "@tanstack/react-router-devtools";
+import {
+  HeadContent,
+  Outlet,
+  createRootRouteWithContext,
+  useRouterState,
+} from "@tanstack/react-router";
 
-import Header from "@/components/header";
+import Sidebar from "@/components/sidebar";
 import { ThemeProvider } from "@/components/theme-provider";
 
 import "../index.css";
@@ -31,6 +35,13 @@ export const Route = createRootRouteWithContext<RouterAppContext>()({
 });
 
 function RootComponent() {
+  const showSidebar = useRouterState({
+    select: (state) =>
+      state.matches.some(
+        (match) => match.routeId === "/_auth" || (match.routeId === "/" && !!match.context.account),
+      ),
+  });
+
   return (
     <>
       <HeadContent />
@@ -40,13 +51,14 @@ function RootComponent() {
         disableTransitionOnChange
         storageKey="vite-ui-theme"
       >
-        <div className="grid grid-rows-[auto_1fr] h-svh">
-          <Header />
-          <Outlet />
+        <div className="flex min-h-dvh">
+          {showSidebar && <Sidebar />}
+          <div className="min-w-0 flex-1">
+            <Outlet />
+          </div>
         </div>
         <Toaster richColors />
       </ThemeProvider>
-      <TanStackRouterDevtools position="bottom-left" />
     </>
   );
 }
