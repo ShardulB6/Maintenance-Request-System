@@ -4,7 +4,7 @@ import type { maintenanceRequest } from "@Maintenance-Request-System/db/schema/m
 import { HTTPException } from "hono/http-exception";
 import type { z } from "zod";
 
-import { isAdmin, isTechnician, isUser } from "./user-functions";
+import { isAdmin, isTechnician, isUser } from "./role-functions";
 
 type UserWithRole = Pick<Session["user"], "id" | "role">;
 type Request = Pick<

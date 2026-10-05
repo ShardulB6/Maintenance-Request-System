@@ -4,7 +4,7 @@ import { logger } from "hono/logger";
 
 import { ENV } from "./env.server";
 import { createAccountRoutes } from "./account-approvals";
-import { createMaintenanceRequestRoutes } from "./maintenace-requests";
+import { createMaintenanceRequestRoutes } from "./maintenance-requests";
 import { createAuth, getDb } from "./services";
 
 const app = new Hono();

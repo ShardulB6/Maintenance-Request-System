@@ -230,6 +230,16 @@ Maintenance-Request-System/
 │   └── db/          # Database schema & queries
 ```
 
+Server actions are organized by role in `apps/server/src`:
+
+- `administrator-functions.ts`: list pending staff accounts and approve or reject them.
+- `technician-functions.ts`: claim maintenance requests and post responses.
+- `user-functions.ts`: create maintenance requests.
+- `role-functions.ts`: shared role predicates.
+- `ensure-functions.ts`: shared authentication and request permission guards.
+
+`account-approvals.ts` and `maintenance-requests.ts` handle HTTP routing and call the role actions. Maintenance request listing is shared by all three roles and stays in `maintenance-requests.ts`.
+
 ## Available Scripts
 
 - `pnpm run dev`: Start all applications in development mode

@@ -1,26 +1,16 @@
 import type { createAuth } from "@Maintenance-Request-System/auth";
 import type { Database } from "@Maintenance-Request-System/db";
 import { user } from "@Maintenance-Request-System/db/schema/auth";
-import { and, asc, eq, inArray, sql } from "drizzle-orm";
+import { eq } from "drizzle-orm";
 import { Hono } from "hono";
 import { HTTPException } from "hono/http-exception";
-import { z } from "zod";
+
+import { listPendingAccountApprovals, reviewAccountApproval } from "./administrator-functions";
 
 type Dependencies = {
   getDb: () => Database;
   createAuth: (database: Database) => Promise<ReturnType<typeof createAuth>>;
   origin: string;
-};
-
-const accountFields = {
-  id: user.id,
-  name: user.name,
-  email: user.email,
-  role: user.role,
-  requestedRole: user.requestedRole,
-  approvalStatus: user.approvalStatus,
-  createdAt: user.createdAt,
-  reviewedAt: user.reviewedAt,
 };
 
 export function createAccountRoutes(dependencies: Dependencies) {
@@ -68,56 +58,17 @@ export function createAccountRoutes(dependencies: Dependencies) {
   });
 
   app.get("/admin/account-approvals", async (c) => {
-    const accounts = await c
-      .get("database")
-      .select(accountFields)
-      .from(user)
-      .where(
-        and(
-          eq(user.role, "user"),
-          eq(user.approvalStatus, "pending"),
-          inArray(user.requestedRole, ["technician", "admin"]),
-        ),
-      )
-      .orderBy(asc(user.createdAt));
+    const accounts = await listPendingAccountApprovals(c.get("database"), c.get("currentUser"));
     return c.json({ accounts });
   });
 
   app.post("/admin/account-approvals/:id", async (c) => {
-    const parsed = z
-      .object({ decision: z.enum(["approve", "reject"]) })
-      .strict()
-      .safeParse(await c.req.json().catch(() => null));
-    if (!parsed.success) throw new HTTPException(400, { message: "Choose approve or reject" });
-    const reviewer = c.get("currentUser");
-    const targetId = c.req.param("id");
-    if (targetId === reviewer.id)
-      throw new HTTPException(403, { message: "You cannot review your own account" });
-    const approved = parsed.data.decision === "approve";
-    // Conditional update makes simultaneous reviews safe and grants only the requested role.
-    const [account] = await c
-      .get("database")
-      .update(user)
-      .set({
-        role: approved ? sql`${user.requestedRole}` : "user",
-        approvalStatus: approved ? "approved" : "rejected",
-        reviewedBy: reviewer.id,
-        reviewedAt: new Date(),
-        updatedAt: new Date(),
-      })
-      .where(
-        and(
-          eq(user.id, targetId),
-          eq(user.role, "user"),
-          eq(user.approvalStatus, "pending"),
-          inArray(user.requestedRole, ["technician", "admin"]),
-        ),
-      )
-      .returning(accountFields);
-    if (!account)
-      throw new HTTPException(409, {
-        message: "This account is no longer awaiting approval. Refresh the list.",
-      });
+    const account = await reviewAccountApproval(
+      c.get("database"),
+      c.get("currentUser"),
+      c.req.param("id"),
+      await c.req.json().catch(() => null),
+    );
     return c.json({ account });
   });
 
