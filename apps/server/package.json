@@ -3,6 +3,8 @@
   "type": "module",
   "main": "src/index.ts",
   "scripts": {
+    "dev": "node dev.mjs",
+    "db:migrate:local": "node dev.mjs --migrate-only",
     "build": "vp pack",
     "check-types": "tsc --noEmit",
     "compile": "bun build --compile --no-compile-autoload-dotenv --minify --sourcemap --bytecode ./src/index.ts --outfile server",
@@ -22,6 +24,7 @@
     "@Maintenance-Request-System/infra": "workspace:*",
     "@cloudflare/workers-types": "catalog:",
     "@types/node": "catalog:",
-    "typescript": "catalog:"
+    "typescript": "catalog:",
+    "wrangler": "4.142.0"
   }
 }

@@ -1,0 +1,16 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "maintenance-request-system-local",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-09-26",
+  "compatibility_flags": ["nodejs_compat"],
+  "dev": { "port": 3000 },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "maintenance-request-system",
+      "database_id": "7fa20d05-aadc-4510-b3cd-dcef5b790359",
+      "migrations_dir": ".wrangler/migrations"
+    }
+  ]
+}

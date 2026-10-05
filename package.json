@@ -16,7 +16,7 @@
     "staged": "vp staged",
     "hooks:setup": "vp config",
     "dev:web": "vp run --filter web dev",
-    "dev:server": "vp run --filter hono dev:bare",
+    "dev:server": "vp run --filter server dev",
     "db:generate": "vp run --filter @Maintenance-Request-System/db db:generate",
     "deploy": "vp run --filter @Maintenance-Request-System/infra deploy",
     "destroy": "vp run --filter @Maintenance-Request-System/infra destroy",

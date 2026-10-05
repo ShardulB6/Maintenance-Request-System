@@ -31,36 +31,123 @@ If there is no admin yet, the system owner must provision the first admin before
 
 Once an admin exists, all subsequent staff requests are reviewed through `/admin/accounts`. No public registration endpoint grants admin access automatically.
 
-## Getting Started
+## Run the site locally
 
-First, install the dependencies:
+Use Node.js 24 and pnpm 12.4.1 (the version declared in `package.json`). Run the commands below from the project root, which contains this README and the root `package.json`. Local development uses Wrangler and does not require a Cloudflare login.
+
+### 1. Configure the environment
+
+Create a `.env` file in the project root:
+
+```dotenv
+VITE_SERVER_URL=http://localhost:3000
+BETTER_AUTH_URL=http://localhost:3000
+CORS_ORIGIN=http://localhost:3001
+BETTER_AUTH_SECRET=replace-with-your-generated-secret
+```
+
+Generate a secret with this command, then paste its output into `BETTER_AUTH_SECRET`:
+
+```bash
+node -e "console.log(require('node:crypto').randomBytes(32).toString('hex'))"
+```
+
+The secret must be at least 32 characters long. Keep your existing secret if the project is already configured. The `.env` file is ignored by Git.
+
+### 2. Install dependencies and start both services
 
 ```bash
 pnpm install
+pnpm run dev
 ```
+
+Installation generates the environment types. Startup applies any pending migrations to the local D1 database and starts the API and frontend. Existing local data persists across restarts.
+
+Wait until the terminal shows the frontend URL and Wrangler's `Ready on http://localhost:3000` message. Keep this terminal running while using the site; press `Ctrl+C` to stop it.
+
+| Service                         | URL                                                                                          |
+| ------------------------------- | -------------------------------------------------------------------------------------------- |
+| Website                         | [http://localhost:3001](http://localhost:3001)                                               |
+| Admin registration/sign-in      | [http://localhost:3001/admin-login](http://localhost:3001/admin-login)                       |
+| API health check (returns `OK`) | [http://localhost:3000](http://localhost:3000)                                               |
+| Local database viewer           | [http://localhost:3000/cdn-cgi/local/explorer](http://localhost:3000/cdn-cgi/local/explorer) |
+
+Use **`pnpm run dev`** exactly. `pnpm dev run` forwards an extra `run` argument to Vite, which makes it serve the wrong folder and can cause a 404 on port 5173.
+
+To start one service separately, use `pnpm run dev:web` or `pnpm run dev:server` in separate terminals.
+
+### 3. Create the first local admin
+
+The first admin must be provisioned manually so it can approve subsequent staff registrations.
+
+1. Open [the admin registration page](http://localhost:3001/admin-login), choose registration, and create an account. For example, use the name `Test Admin`, email `admin@example.com`, and a password of at least 8 characters. Enter the same password in the confirmation field. The account initially has pending approval status.
+2. Open [Local Explorer](http://localhost:3000/cdn-cgi/local/explorer). Select **D1 → maintenance-request-system**, then open its SQL editor. Run this query, replacing the email with the one you registered:
+
+```sql
+UPDATE "user"
+SET role = 'admin',
+    requested_role = 'admin',
+    approval_status = 'approved',
+    updated_at = CAST(unixepoch('subsecond') * 1000 AS INTEGER)
+WHERE email = 'admin@example.com';
+```
+
+3. Check that the account was updated:
+
+```sql
+SELECT email, role, requested_role, approval_status
+FROM "user"
+WHERE email = 'admin@example.com';
+```
+
+4. Sign out and sign back in through `/admin-login`. Open [the account approvals page](http://localhost:3001/admin/accounts).
+
+Register through the app before running the query. Registration creates the password credentials in the `account` table as well as the `user` row.
+
+To test approval, use another browser or a private window to register through `/technician-login` or `/admin-login` with a different email. In the first admin's browser, refresh `/admin/accounts` and approve the new account. Sign in with that account to verify its technician or admin access.
+
+### View local database records
+
+[Local Explorer](http://localhost:3000/cdn-cgi/local/explorer) includes a table browser and SQL editor. Select the `user` table to see registrations and approval status.
+
+Local accounts and requests are saved under `apps/server/.wrangler/state`. The Cloudflare dashboard's D1 Studio displays the separate remote database. Generated local configuration and secrets are ignored by Git.
+
+You can also query the local database from the project root after its first startup:
+
+```bash
+pnpm --filter server exec wrangler d1 execute maintenance-request-system --local --config .wrangler/dev/wrangler.json --persist-to .wrangler/state --command 'SELECT email, role, approval_status FROM "user";'
+```
+
+### Troubleshooting local startup
+
+| Symptom                                                | What to do                                                                                                                                                                                 |
+| ------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `ERR_CONNECTION_REFUSED` opening the site              | Start `pnpm run dev` and wait for both services to be ready. Open port 3001.                                                                                                               |
+| Registration says `Failed to fetch`                    | Check that the API at `http://localhost:3000` returns `OK` and that `VITE_SERVER_URL=http://localhost:3000` in the root `.env`. Restart the dev session after changing environment values. |
+| A 404 page on port 5173                                | Stop the current session and start it with `pnpm run dev`.                                                                                                                                 |
+| `Address already in use`                               | Stop the earlier development session with `Ctrl+C` before starting another. The app needs ports 3000 and 3001.                                                                             |
+| Registered users are missing from Cloudflare D1 Studio | Open Local Explorer to view accounts created by the local app.                                                                                                                             |
+| The first admin is still pending                       | Verify the query matched its registered email, then sign out and sign back in.                                                                                                             |
 
 ## Database Setup
 
 This project uses Cloudflare D1 (SQLite) with Drizzle ORM.
 
-Runtime database access uses the Cloudflare `DB` binding from `packages/infra/alchemy.run.ts`. If a local `DATABASE_URL` is present, it is only for database tooling.
+Runtime database access uses the Cloudflare `DB` binding. Alchemy configures it for deployment in `packages/infra/alchemy.run.ts`; Wrangler configures it locally in `apps/server/wrangler.local.json`. If a local `DATABASE_URL` is present, it is only for database tooling.
 
-Alchemy provisions the D1 database and applies migrations during `deploy`.
+Alchemy provisions the remote D1 database and applies migrations during `pnpm run deploy`. Local API startup applies migrations automatically.
 
-1. Generate migration files:
+After changing the schema, generate migration files:
 
 ```bash
 pnpm run db:generate
 ```
 
-Then, run the development server:
+To apply local migrations without starting the API:
 
 ```bash
-pnpm run dev
+pnpm --filter server run db:migrate:local
 ```
-
-Open [http://localhost:3001](http://localhost:3001) in your browser to see the web application.
-The API is running at [http://localhost:3000](http://localhost:3000).
 
 ## UI Customization
 
@@ -90,14 +177,7 @@ If you want to add app-specific blocks instead of shared primitives, run the sha
 
 ## Environment Configuration
 
-Keep local environment values in one ignored `.env` at the repository root:
-
-```dotenv
-VITE_SERVER_URL=http://localhost:3000
-BETTER_AUTH_URL=http://localhost:3000
-CORS_ORIGIN=http://localhost:3001
-BETTER_AUTH_SECRET=replace-with-a-random-secret-at-least-32-characters-long
-```
+Keep local environment values in one ignored `.env` at the repository root. See [Configure the environment](#1-configure-the-environment) for the local values and secret generation command.
 
 The root `.env.schema` defines validation and public/secret visibility. Each app imports only the keys it needs through its own `.env.schema`; infrastructure and database tooling reuse the server's schema. Varlock generates `src/env.ts` during installation; run `pnpm run env:generate` after changing a schema. Commit schemas, and keep secrets in the ignored root `.env` or your deployment platform.
 
