@@ -2,6 +2,25 @@
 
 This project was created with [Better-T-Stack](https://github.com/AmanVarshney01/create-better-t-stack), a modern TypeScript stack that combines React, TanStack Router, Hono, and more.
 
+## Use case
+
+The system helps residents report maintenance issues in a residential building and lets approved technicians take on requests and share updates. Administrators control staff access by reviewing technician and admin registrations.
+
+| Role | What they can do |
+| --- | --- |
+| Resident (`user`) | Submit a request with a title, description, location, category (plumbing, electrical, HVAC, or general), and priority (low, normal, high, or urgent). View their own requests, statuses, assigned technicians, and technician responses. |
+| Technician | View unassigned requests and requests assigned to them. Claim an unassigned request by sending the first response, then post follow-up updates. |
+| Administrator | Review, approve, or reject new staff accounts through `/admin/accounts`. |
+
+### Example: reporting a leaking kitchen tap
+
+1. A resident signs in through `/login` and submits a request titled **Leaking kitchen tap**, with the location **Unit 204, kitchen**, category **Plumbing**, priority **Normal**, and a description of the leak. The request starts with status **Open**.
+2. An approved technician signs in through `/technician-login`, opens the dashboard, and responds to the request with a proposed visit time. This assigns the request to that technician and changes its status to **In progress**.
+3. The resident refreshes their dashboard to see the assigned technician and response.
+4. The assigned technician can add further responses, and the resident can refresh to read those updates.
+
+Technician and admin accounts require approval from an existing administrator before receiving staff access. See [Sign-in and account verification](#sign-in-and-account-verification) for the approval process and [Create the first local admin](#3-create-the-first-local-admin) for initial setup.
+
 ## Features
 
 - **TypeScript** - For type safety and improved developer experience
