@@ -1,6 +1,7 @@
 import { Outlet, createFileRoute, redirect } from "@tanstack/react-router";
 
 import { authClient } from "@/lib/auth-client";
+import { getAccount } from "@/lib/accounts";
 
 export const Route = createFileRoute("/_auth")({
   component: AuthLayout,
@@ -11,7 +12,7 @@ export const Route = createFileRoute("/_auth")({
         to: "/login",
       });
     }
-    return { session };
+    return { session, account: await getAccount() };
   },
 });
 

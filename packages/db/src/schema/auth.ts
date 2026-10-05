@@ -3,6 +3,8 @@ import { sqliteTable, text, integer, index, check } from "drizzle-orm/sqlite-cor
 
 export const userRoles = ["technician", "admin", "user"] as const;
 export type UserRole = (typeof userRoles)[number];
+export const staffRoles = ["technician", "admin"] as const;
+export const approvalStatuses = ["pending", "approved", "rejected"] as const;
 
 export const user = sqliteTable(
   "user",
@@ -13,6 +15,12 @@ export const user = sqliteTable(
     emailVerified: integer("email_verified", { mode: "boolean" }).default(false).notNull(),
     image: text("image"),
     role: text("role", { enum: userRoles }).notNull().default("user"),
+    requestedRole: text("requested_role", { enum: staffRoles }),
+    approvalStatus: text("approval_status", { enum: approvalStatuses })
+      .notNull()
+      .default("pending"),
+    reviewedBy: text("reviewed_by"),
+    reviewedAt: integer("reviewed_at", { mode: "timestamp_ms" }),
     createdAt: integer("created_at", { mode: "timestamp_ms" })
       .default(sql`(cast(unixepoch('subsecond') * 1000 as integer))`)
       .notNull(),
@@ -21,7 +29,15 @@ export const user = sqliteTable(
       .$onUpdate(() => /* @__PURE__ */ new Date())
       .notNull(),
   },
-  (table) => [check("user_role_check", sql`${table.role} in ('technician', 'admin', 'user')`)],
+  (table) => [
+    check("user_role_check", sql`${table.role} in ('technician', 'admin', 'user')`),
+    check("user_requested_role_check", sql`${table.requestedRole} in ('technician', 'admin')`),
+    check(
+      "user_approval_status_check",
+      sql`${table.approvalStatus} in ('pending', 'approved', 'rejected')`,
+    ),
+    index("user_pending_approval_idx").on(table.approvalStatus, table.requestedRole),
+  ],
 );
 
 export const session = sqliteTable(

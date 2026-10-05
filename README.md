@@ -15,6 +15,22 @@ This project was created with [Better-T-Stack](https://github.com/AmanVarshney01
 - **Authentication** - Better-Auth
 - **Vite+** - Unified Vite toolchain, workspace task runner, linting, and formatting
 
+## Sign-in and account verification
+
+- `/login`: resident sign-in and registration.
+- `/technician-login`: technician sign-in and registration.
+- `/admin-login`: admin sign-in and registration.
+- `/pending-approval`: account verification status for new staff.
+- `/admin/accounts`: existing admins review new technician and admin accounts, with role filters, search, approval, and rejection.
+
+Staff registration records the requested role but keeps the account's actual role as `user`. Only an existing admin can grant the requested role. Rejected accounts do not receive staff access. Reviews record the reviewing admin and timestamp; repeated reviews are rejected. Pending staff cannot enter the dashboard or review accounts. Account approval is separate from email verification.
+
+Apply the new `account_approvals` database migration before running this version against an existing database. The migration adds columns without rebuilding the user table or removing existing records.
+
+If there is no admin yet, the system owner must provision the first admin before staff requests can be approved.
+
+Once an admin exists, all subsequent staff requests are reviewed through `/admin/accounts`. No public registration endpoint grants admin access automatically.
+
 ## Getting Started
 
 First, install the dependencies:

@@ -2,6 +2,7 @@ import { drizzleAdapter } from "@better-auth/drizzle-adapter/relations-v2";
 import type { Database } from "@Maintenance-Request-System/db";
 import * as schema from "@Maintenance-Request-System/db/schema/auth";
 import { betterAuth } from "better-auth";
+import { APIError } from "better-auth/api";
 
 export type AuthConfig = {
   BETTER_AUTH_URL: string;
@@ -28,6 +29,30 @@ export function createAuth(
           required: true,
           defaultValue: "user",
           input: false,
+        },
+        requestedRole: {
+          type: [...schema.staffRoles],
+          required: false,
+          input: true,
+        },
+        approvalStatus: {
+          type: [...schema.approvalStatuses],
+          required: true,
+          defaultValue: "pending",
+          input: false,
+        },
+      },
+    },
+    databaseHooks: {
+      user: {
+        update: {
+          before: async (data) => {
+            if ("requestedRole" in data) {
+              throw new APIError("BAD_REQUEST", {
+                message: "The requested role cannot be changed after registration",
+              });
+            }
+          },
         },
       },
     },

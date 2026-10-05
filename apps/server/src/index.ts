@@ -3,7 +3,8 @@ import { cors } from "hono/cors";
 import { logger } from "hono/logger";
 
 import { ENV } from "./env.server";
-import { createAuth } from "./services";
+import { createAccountRoutes } from "./account-approvals";
+import { createAuth, getDb } from "./services";
 
 const app = new Hono();
 
@@ -19,6 +20,7 @@ app.use(
 );
 
 app.on(["POST", "GET"], "/api/auth/*", async (c) => (await createAuth()).handler(c.req.raw));
+app.route("/api", createAccountRoutes({ getDb, createAuth, origin: ENV.CORS_ORIGIN }));
 
 app.get("/", (c) => {
   return c.text("OK");
