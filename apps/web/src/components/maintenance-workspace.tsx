@@ -1,7 +1,15 @@
 import { Button } from "@Maintenance-Request-System/ui/components/button";
 import { Input } from "@Maintenance-Request-System/ui/components/input";
 import { Textarea } from "@Maintenance-Request-System/ui/components/textarea";
-import { ClipboardList, MapPin, MessageSquare, Plus, RefreshCw, Send } from "lucide-react";
+import {
+  CheckCircle,
+  ClipboardList,
+  MapPin,
+  MessageSquare,
+  Plus,
+  RefreshCw,
+  Send,
+} from "lucide-react";
 import { useEffect, useState, type FormEvent } from "react";
 import { toast } from "sonner";
 
@@ -10,8 +18,10 @@ import {
   priorities,
   createMaintenanceRequest,
   getMaintenanceRequests,
+  resolveRequest,
   respondToRequest,
   type MaintenanceRequest,
+  type MaintenanceResolution,
   type MaintenanceResponse,
   type NewMaintenanceRequest,
 } from "@/lib/maintenance-requests";
@@ -40,10 +50,12 @@ function ErrorMessage({ error }: { error: string }) {
 
 export function MaintenanceWorkspace({
   role,
+  currentUserId,
   initialRequests,
   initialError,
 }: {
   role: "user" | "technician";
+  currentUserId: string;
   initialRequests: MaintenanceRequest[];
   initialError: string;
 }) {
@@ -84,6 +96,12 @@ export function MaintenanceWorkspace({
     );
   }
 
+  function markResolved(resolution: MaintenanceResolution) {
+    setRequests((items) =>
+      items.map((item) => (item.id === resolution.id ? { ...item, ...resolution } : item)),
+    );
+  }
+
   return (
     <div className="space-y-8">
       {role === "user" && (
@@ -98,7 +116,7 @@ export function MaintenanceWorkspace({
             <p className="mt-1 text-sm text-muted-foreground">
               {role === "user"
                 ? "Track your requests and read technician responses."
-                : "Reply to an unassigned request to take it on, or follow up on your assigned requests."}{" "}
+                : "Reply to an unassigned request to take it on, then share updates and mark it as resolved when the work is complete."}{" "}
               Refresh to see the latest updates.
             </p>
           </div>
@@ -115,7 +133,13 @@ export function MaintenanceWorkspace({
                 key={request.id}
                 request={request}
                 canRespond={role === "technician"}
+                canResolve={
+                  role === "technician" &&
+                  request.assignedToId === currentUserId &&
+                  request.status === "in_progress"
+                }
                 onResponse={addResponse}
+                onResolved={markResolved}
               />
             ))}
           </div>
@@ -190,12 +214,7 @@ function NewRequestForm({ onCreated }: { onCreated: (request: MaintenanceRequest
           </div>
           <label className="block space-y-2 text-sm font-medium">
             <span>Description</span>
-            <Textarea
-              name="description"
-              required
-              maxLength={5000}
-              rows={4}
-            />
+            <Textarea name="description" required maxLength={5000} rows={4} />
           </label>
           <div className="grid gap-4 sm:grid-cols-2">
             <label className="space-y-2 text-sm font-medium">
@@ -241,19 +260,23 @@ function NewRequestForm({ onCreated }: { onCreated: (request: MaintenanceRequest
 function RequestCard({
   request,
   canRespond,
+  canResolve,
   onResponse,
+  onResolved,
 }: {
   request: MaintenanceRequest;
   canRespond: boolean;
+  canResolve: boolean;
   onResponse: (id: string, response: MaintenanceResponse) => void;
+  onResolved: (resolution: MaintenanceResolution) => void;
 }) {
-  const [busy, setBusy] = useState(false);
+  const [busy, setBusy] = useState<"respond" | "resolve" | null>(null);
   const [error, setError] = useState("");
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const form = event.currentTarget;
     const data = new FormData(form);
-    setBusy(true);
+    setBusy("respond");
     setError("");
     try {
       const response = await respondToRequest(request.id, String(data.get("message")));
@@ -263,7 +286,22 @@ function RequestCard({
     } catch (cause) {
       setError(message(cause));
     } finally {
-      setBusy(false);
+      setBusy(null);
+    }
+  }
+
+  async function resolve(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const data = new FormData(event.currentTarget);
+    setBusy("resolve");
+    setError("");
+    try {
+      onResolved(await resolveRequest(request.id, String(data.get("resolutionNotes") ?? "")));
+      toast.success("Request marked as resolved.");
+    } catch (cause) {
+      setError(message(cause));
+    } finally {
+      setBusy(null);
     }
   }
 
@@ -298,6 +336,17 @@ function RequestCard({
           ? `Technician: ${request.technicianName}`
           : "Awaiting a technician response"}
       </p>
+      {request.resolvedAt && (
+        <div className="space-y-2 rounded-lg bg-primary/10 p-4">
+          <p className="flex items-center gap-2 text-sm font-medium">
+            <CheckCircle size={16} className="shrink-0" />
+            Resolved {date(request.resolvedAt)}
+          </p>
+          {request.resolutionNotes && (
+            <p className="whitespace-pre-wrap break-words text-sm">{request.resolutionNotes}</p>
+          )}
+        </div>
+      )}
       <div className="space-y-3 border-t pt-4">
         <h4 className="flex items-center gap-2 text-sm font-medium">
           <MessageSquare size={16} />
@@ -321,21 +370,33 @@ function RequestCard({
         <form onSubmit={submit} className="space-y-3 border-t pt-4">
           <label className="block space-y-2 text-sm font-medium">
             <span>Your response</span>
-            <Textarea
-              name="message"
-              required
-              maxLength={5000}
-              rows={3}
-              disabled={busy}
-            />
+            <Textarea name="message" required maxLength={5000} rows={3} disabled={busy !== null} />
           </label>
-          <ErrorMessage error={error} />
-          <Button type="submit" disabled={busy}>
+          <Button type="submit" disabled={busy !== null}>
             <Send size={16} />
-            {busy ? "Sending…" : "Send response"}
+            {busy === "respond" ? "Sending…" : "Send response"}
           </Button>
         </form>
       )}
+      {canResolve && (
+        <form onSubmit={resolve} className="space-y-3 border-t pt-4">
+          <label className="block space-y-2 text-sm font-medium">
+            <span>Resolution notes (optional)</span>
+            <Textarea
+              name="resolutionNotes"
+              placeholder="Describe the completed work."
+              maxLength={5000}
+              rows={3}
+              disabled={busy !== null}
+            />
+          </label>
+          <Button type="submit" disabled={busy !== null}>
+            <CheckCircle size={16} />
+            {busy === "resolve" ? "Resolving…" : "Mark as resolved"}
+          </Button>
+        </form>
+      )}
+      <ErrorMessage error={error} />
     </article>
   );
 }

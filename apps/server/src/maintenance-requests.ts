@@ -10,7 +10,7 @@ import { alias } from "drizzle-orm/sqlite-core";
 import { Hono } from "hono";
 import { HTTPException } from "hono/http-exception";
 
-import { respondToMaintenanceRequest } from "./technician-functions";
+import { resolveMaintenanceRequest, respondToMaintenanceRequest } from "./technician-functions";
 import { createMaintenanceRequest } from "./user-functions";
 
 type Dependencies = {
@@ -112,6 +112,16 @@ export function createMaintenanceRequestRoutes(dependencies: Dependencies) {
       await c.req.json().catch(() => null),
     );
     return c.json({ response }, 201);
+  });
+
+  app.post("/:id/resolve", async (c) => {
+    const request = await resolveMaintenanceRequest(
+      c.get("database"),
+      c.get("currentUser"),
+      c.req.param("id"),
+      await c.req.json().catch(() => null),
+    );
+    return c.json({ request });
   });
 
   app.onError((error, c) => {

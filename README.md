@@ -6,11 +6,11 @@ This project was created with [Better-T-Stack](https://github.com/AmanVarshney01
 
 The system helps residents report maintenance issues in a residential building and lets approved technicians take on requests and share updates. Administrators control staff access by reviewing technician and admin registrations.
 
-| Role | What they can do |
-| --- | --- |
+| Role              | What they can do                                                                                                                                                                                                                         |
+| ----------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Resident (`user`) | Submit a request with a title, description, location, category (plumbing, electrical, HVAC, or general), and priority (low, normal, high, or urgent). View their own requests, statuses, assigned technicians, and technician responses. |
-| Technician | View unassigned requests and requests assigned to them. Claim an unassigned request by sending the first response, then post follow-up updates. |
-| Administrator | Review, approve, or reject new staff accounts through `/admin/accounts`. |
+| Technician        | View unassigned requests and requests assigned to them. Claim an unassigned request by sending the first response, post follow-up updates, and mark their in-progress requests as resolved with optional resolution notes.               |
+| Administrator     | Review, approve, or reject new staff accounts through `/admin/accounts`.                                                                                                                                                                 |
 
 ### Example: reporting a leaking kitchen tap
 
@@ -18,6 +18,7 @@ The system helps residents report maintenance issues in a residential building a
 2. An approved technician signs in through `/technician-login`, opens the dashboard, and responds to the request with a proposed visit time. This assigns the request to that technician and changes its status to **In progress**.
 3. The resident refreshes their dashboard to see the assigned technician and response.
 4. The assigned technician can add further responses, and the resident can refresh to read those updates.
+5. After fixing the tap, the assigned technician selects **Mark as resolved**, optionally adding notes about the repair. The request changes to **Resolved** and records the resolution time. The resident can refresh to see the result and notes.
 
 Technician and admin accounts require approval from an existing administrator before receiving staff access. See [Sign-in and account verification](#sign-in-and-account-verification) for the approval process and [Create the first local admin](#3-create-the-first-local-admin) for initial setup.
 
@@ -252,7 +253,7 @@ Maintenance-Request-System/
 Server actions are organized by role in `apps/server/src`:
 
 - `administrator-functions.ts`: list pending staff accounts and approve or reject them.
-- `technician-functions.ts`: claim maintenance requests and post responses.
+- `technician-functions.ts`: claim maintenance requests, post responses, and resolve assigned requests.
 - `user-functions.ts`: create maintenance requests.
 - `role-functions.ts`: shared role predicates.
 - `ensure-functions.ts`: shared authentication and request permission guards.

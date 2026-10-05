@@ -46,6 +46,7 @@ function RouteComponent() {
         <MaintenanceWorkspace
           key={account.id}
           role={account.role}
+          currentUserId={account.id}
           initialRequests={requests}
           initialError={error}
         />

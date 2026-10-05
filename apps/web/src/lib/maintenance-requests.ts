@@ -26,8 +26,14 @@ export type MaintenanceRequest = NewMaintenanceRequest & {
   status: "open" | "in_progress" | "resolved" | "closed" | "cancelled";
   createdAt: string;
   updatedAt: string;
+  resolvedAt: string | null;
+  resolutionNotes: string | null;
   responses: MaintenanceResponse[];
 };
+export type MaintenanceResolution = Pick<
+  MaintenanceRequest,
+  "id" | "status" | "updatedAt" | "resolvedAt" | "resolutionNotes"
+>;
 
 export async function getMaintenanceRequests() {
   return (await request<{ requests: MaintenanceRequest[] }>("/requests")).requests;
@@ -50,4 +56,16 @@ export async function respondToRequest(id: string, message: string) {
       },
     )
   ).response;
+}
+
+export async function resolveRequest(id: string, resolutionNotes: string) {
+  return (
+    await request<{ request: MaintenanceResolution }>(
+      `/requests/${encodeURIComponent(id)}/resolve`,
+      {
+        method: "POST",
+        body: JSON.stringify({ resolutionNotes }),
+      },
+    )
+  ).request;
 }

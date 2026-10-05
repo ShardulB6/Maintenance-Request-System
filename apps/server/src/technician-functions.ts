@@ -9,9 +9,67 @@ import { and, eq, inArray, isNull, or, sql } from "drizzle-orm";
 import { HTTPException } from "hono/http-exception";
 import { z } from "zod";
 
-import { ensureCanViewRequest, ensureRequestExists, ensureRole } from "./ensure-functions";
+import {
+  ensureCanChangeRequestStatus,
+  ensureCanViewRequest,
+  ensureRequestExists,
+  ensureRole,
+} from "./ensure-functions";
 
 const responseSchema = z.object({ message: z.string().trim().min(1).max(5000) }).strict();
+const resolutionSchema = z
+  .object({ resolutionNotes: z.string().trim().max(5000).optional() })
+  .strict();
+
+export async function resolveMaintenanceRequest(
+  database: Database,
+  actor: typeof user.$inferSelect,
+  requestId: string,
+  input: unknown,
+) {
+  const currentUser = ensureRole(actor, ["technician"]);
+  const parsed = resolutionSchema.safeParse(input);
+  if (!parsed.success)
+    throw new HTTPException(400, {
+      message: "Resolution notes must be no longer than 5000 characters.",
+    });
+  const id = maintenanceRequestIdSchema.parse(requestId);
+  const [request] = await database
+    .select()
+    .from(maintenanceRequest)
+    .where(eq(maintenanceRequest.id, id));
+  ensureCanChangeRequestStatus(currentUser, ensureRequestExists(request), "resolved");
+
+  const now = new Date();
+  // Recheck assignment and status in the update to protect against stale pages.
+  const [resolved] = await database
+    .update(maintenanceRequest)
+    .set({
+      status: "resolved",
+      resolvedAt: now,
+      resolutionNotes: parsed.data.resolutionNotes || null,
+      updatedAt: now,
+    })
+    .where(
+      and(
+        eq(maintenanceRequest.id, id),
+        eq(maintenanceRequest.assignedToId, currentUser.id),
+        eq(maintenanceRequest.status, "in_progress"),
+      ),
+    )
+    .returning({
+      id: maintenanceRequest.id,
+      status: maintenanceRequest.status,
+      resolvedAt: maintenanceRequest.resolvedAt,
+      resolutionNotes: maintenanceRequest.resolutionNotes,
+      updatedAt: maintenanceRequest.updatedAt,
+    });
+  if (!resolved)
+    throw new HTTPException(409, {
+      message: "This request is no longer available to resolve. Refresh the list.",
+    });
+  return resolved;
+}
 
 export async function respondToMaintenanceRequest(
   database: Database,
