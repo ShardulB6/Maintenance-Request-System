@@ -10,7 +10,11 @@ import { alias } from "drizzle-orm/sqlite-core";
 import { Hono } from "hono";
 import { HTTPException } from "hono/http-exception";
 
-import { resolveMaintenanceRequest, respondToMaintenanceRequest } from "./technician-functions";
+import {
+  deleteResolvedMaintenanceRequest,
+  resolveMaintenanceRequest,
+  respondToMaintenanceRequest,
+} from "./technician-functions";
 import { createMaintenanceRequest } from "./user-functions";
 
 type Dependencies = {
@@ -26,7 +30,10 @@ export function createMaintenanceRequestRoutes(dependencies: Dependencies) {
 
   app.use("*", async (c, next) => {
     c.header("Cache-Control", "no-store");
-    if (c.req.method === "POST" && c.req.header("Origin") !== dependencies.origin) {
+    if (
+      (c.req.method === "POST" || c.req.method === "DELETE") &&
+      c.req.header("Origin") !== dependencies.origin
+    ) {
       throw new HTTPException(403, { message: "Invalid request origin" });
     }
     const database = dependencies.getDb();
@@ -120,6 +127,15 @@ export function createMaintenanceRequestRoutes(dependencies: Dependencies) {
       c.get("currentUser"),
       c.req.param("id"),
       await c.req.json().catch(() => null),
+    );
+    return c.json({ request });
+  });
+
+  app.delete("/:id", async (c) => {
+    const request = await deleteResolvedMaintenanceRequest(
+      c.get("database"),
+      c.get("currentUser"),
+      c.req.param("id"),
     );
     return c.json({ request });
   });

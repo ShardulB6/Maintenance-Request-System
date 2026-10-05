@@ -21,6 +21,43 @@ const resolutionSchema = z
   .object({ resolutionNotes: z.string().trim().max(5000).optional() })
   .strict();
 
+export async function deleteResolvedMaintenanceRequest(
+  database: Database,
+  actor: typeof user.$inferSelect,
+  requestId: string,
+) {
+  const currentUser = ensureRole(actor, ["technician"]);
+  const id = maintenanceRequestIdSchema.parse(requestId);
+  const [request] = await database
+    .select()
+    .from(maintenanceRequest)
+    .where(eq(maintenanceRequest.id, id));
+  const existing = ensureRequestExists(request);
+  if (existing.assignedToId !== currentUser.id)
+    throw new HTTPException(403, {
+      message: "You can only delete requests assigned to you.",
+    });
+  if (existing.status !== "resolved")
+    throw new HTTPException(409, { message: "Only resolved requests can be deleted." });
+
+  // Recheck permissions and status atomically; responses are removed by the foreign-key cascade.
+  const [deleted] = await database
+    .delete(maintenanceRequest)
+    .where(
+      and(
+        eq(maintenanceRequest.id, id),
+        eq(maintenanceRequest.assignedToId, currentUser.id),
+        eq(maintenanceRequest.status, "resolved"),
+      ),
+    )
+    .returning({ id: maintenanceRequest.id });
+  if (!deleted)
+    throw new HTTPException(409, {
+      message: "This request is no longer available to delete. Refresh the list.",
+    });
+  return deleted;
+}
+
 export async function resolveMaintenanceRequest(
   database: Database,
   actor: typeof user.$inferSelect,

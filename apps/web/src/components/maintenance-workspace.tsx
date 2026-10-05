@@ -9,6 +9,7 @@ import {
   Plus,
   RefreshCw,
   Send,
+  Trash2,
 } from "lucide-react";
 import { useEffect, useState, type FormEvent } from "react";
 import { toast } from "sonner";
@@ -17,6 +18,7 @@ import {
   categories,
   priorities,
   createMaintenanceRequest,
+  deleteResolvedRequest,
   getMaintenanceRequests,
   resolveRequest,
   respondToRequest,
@@ -138,8 +140,14 @@ export function MaintenanceWorkspace({
                   request.assignedToId === currentUserId &&
                   request.status === "in_progress"
                 }
+                canDelete={
+                  role === "technician" &&
+                  request.assignedToId === currentUserId &&
+                  request.status === "resolved"
+                }
                 onResponse={addResponse}
                 onResolved={markResolved}
+                onDeleted={(id) => setRequests((items) => items.filter((item) => item.id !== id))}
               />
             ))}
           </div>
@@ -261,16 +269,20 @@ function RequestCard({
   request,
   canRespond,
   canResolve,
+  canDelete,
   onResponse,
   onResolved,
+  onDeleted,
 }: {
   request: MaintenanceRequest;
   canRespond: boolean;
   canResolve: boolean;
+  canDelete: boolean;
   onResponse: (id: string, response: MaintenanceResponse) => void;
   onResolved: (resolution: MaintenanceResolution) => void;
+  onDeleted: (id: string) => void;
 }) {
-  const [busy, setBusy] = useState<"respond" | "resolve" | null>(null);
+  const [busy, setBusy] = useState<"respond" | "resolve" | "delete" | null>(null);
   const [error, setError] = useState("");
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -298,6 +310,26 @@ function RequestCard({
     try {
       onResolved(await resolveRequest(request.id, String(data.get("resolutionNotes") ?? "")));
       toast.success("Request marked as resolved.");
+    } catch (cause) {
+      setError(message(cause));
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  async function remove() {
+    if (
+      !window.confirm(
+        `Delete "${request.title}" and all its responses? This permanently removes the request from both dashboards.`,
+      )
+    )
+      return;
+    setBusy("delete");
+    setError("");
+    try {
+      const deleted = await deleteResolvedRequest(request.id);
+      onDeleted(deleted.id);
+      toast.success("Resolved request deleted.");
     } catch (cause) {
       setError(message(cause));
     } finally {
@@ -395,6 +427,14 @@ function RequestCard({
             {busy === "resolve" ? "Resolving…" : "Mark as resolved"}
           </Button>
         </form>
+      )}
+      {canDelete && (
+        <div className="border-t pt-4">
+          <Button type="button" variant="destructive" onClick={remove} disabled={busy !== null}>
+            <Trash2 size={16} />
+            {busy === "delete" ? "Deleting…" : "Delete resolved request"}
+          </Button>
+        </div>
       )}
       <ErrorMessage error={error} />
     </article>

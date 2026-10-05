@@ -69,3 +69,12 @@ export async function resolveRequest(id: string, resolutionNotes: string) {
     )
   ).request;
 }
+
+export async function deleteResolvedRequest(id: string) {
+  return (
+    await request<{ request: Pick<MaintenanceRequest, "id"> }>(
+      `/requests/${encodeURIComponent(id)}`,
+      { method: "DELETE" },
+    )
+  ).request;
+}
