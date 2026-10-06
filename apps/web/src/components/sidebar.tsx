@@ -53,7 +53,10 @@ export default function Sidebar() {
           <span className="hidden text-sm text-muted-foreground md:block">Appearance</span>
           <ModeToggle />
         </div>
-        <UserMenu />
+        {/* Keep the menu's focus guards inside a stable spacing container. */}
+        <div>
+          <UserMenu />
+        </div>
       </div>
     </aside>
   );
