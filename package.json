@@ -17,6 +17,7 @@
     "hooks:setup": "vp config",
     "dev:web": "vp run --filter web dev",
     "dev:server": "vp run --filter server dev",
+    "dev:tunnel": "node scripts/dev-tunnel.mjs",
     "db:generate": "vp run --filter @Maintenance-Request-System/db db:generate",
     "deploy": "vp run --filter @Maintenance-Request-System/infra deploy",
     "destroy": "vp run --filter @Maintenance-Request-System/infra destroy",

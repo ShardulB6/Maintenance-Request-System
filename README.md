@@ -97,6 +97,22 @@ Use **`pnpm run dev`** exactly. `pnpm dev run` forwards an extra `run` argument 
 
 To start one service separately, use `pnpm run dev:web` or `pnpm run dev:server` in separate terminals.
 
+### Share the local app through Cloudflare Tunnel
+
+Run this from the project root:
+
+```bash
+pnpm run dev:tunnel
+```
+
+The command uses `cloudflared` from `.cache/cloudflared`, your `PATH`, or the `CLOUDFLARED_BIN` environment variable. If it is missing, [install cloudflared](https://developers.cloudflare.com/tunnel/downloads/) first.
+
+Wait for **Tunnel ready** and open the printed HTTPS URL. The current URL is also saved in `.cache/tunnel/url.txt`. The website and API share this origin so sign-in cookies and report actions work through the tunnel. The launcher sets the public API URL, authentication URL, and allowed origin for its child processes; your root `.env` stays unchanged.
+
+This session uses ports 3101 (website), 3100 (API), and 9239 (debugger), so it can run alongside `pnpm run dev`. It uses your existing local database. Anyone with the link can open the app, and the app's sign-in and role permissions still apply. Press `Ctrl+C` in the tunnel terminal to stop the tunnel and its dev servers.
+
+[Quick Tunnels](https://developers.cloudflare.com/tunnel/get-started/quick-tunnels/) are temporary development links. The address changes on each start and works while the launcher is running. A permanent hostname requires a named tunnel and a domain in your Cloudflare account.
+
 ### 3. Create the first local admin
 
 The first admin must be provisioned manually so it can approve subsequent staff registrations.
@@ -267,6 +283,7 @@ Server actions are organized by role in `apps/server/src`:
 - `pnpm run build`: Build all applications
 - `pnpm run dev:web`: Start only the web application
 - `pnpm run dev:server`: Start only the server
+- `pnpm run dev:tunnel`: Start the app with a temporary Cloudflare HTTPS URL
 - `pnpm run check-types`: Check TypeScript types across all apps
 - `pnpm run db:generate`: Generate database client/types
 - `pnpm run check`: Run Vite+ format/lint checks and workspace TypeScript checks

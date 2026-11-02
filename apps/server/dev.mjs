@@ -8,11 +8,12 @@ const appDirectory = path.dirname(fileURLToPath(import.meta.url));
 process.chdir(appDirectory);
 await import("varlock/auto-load");
 const { ENV } = await import("varlock/env");
+const tunnelUrl = process.env.MAINTENANCE_TUNNEL_URL;
 
 // Wrangler expects flat SQL files; Drizzle stores each migration in a directory.
 const migrationSource = path.resolve(appDirectory, "../../packages/db/src/migrations");
 const migrationDirectory = path.join(appDirectory, ".wrangler/migrations");
-const runtimeDirectory = path.join(appDirectory, ".wrangler/dev");
+const runtimeDirectory = path.join(appDirectory, tunnelUrl ? ".wrangler/tunnel" : ".wrangler/dev");
 await mkdir(migrationDirectory, { recursive: true });
 await mkdir(runtimeDirectory, { recursive: true });
 for (const entry of await readdir(migrationSource, { withFileTypes: true })) {
@@ -23,6 +24,7 @@ for (const entry of await readdir(migrationSource, { withFileTypes: true })) {
 
 const config = JSON.parse(await readFile(path.join(appDirectory, "wrangler.local.json"), "utf8"));
 config.main = path.resolve(appDirectory, config.main);
+if (tunnelUrl) config.dev = { ...config.dev, ip: "127.0.0.1", port: 3100, inspector_port: 9239 };
 config.d1_databases[0].migrations_dir = migrationDirectory;
 const configPath = path.join(runtimeDirectory, "wrangler.json");
 await writeFile(configPath, JSON.stringify(config, null, 2));
