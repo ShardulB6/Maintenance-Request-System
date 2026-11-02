@@ -24,7 +24,16 @@ for (const entry of await readdir(migrationSource, { withFileTypes: true })) {
 
 const config = JSON.parse(await readFile(path.join(appDirectory, "wrangler.local.json"), "utf8"));
 config.main = path.resolve(appDirectory, config.main);
-if (tunnelUrl) config.dev = { ...config.dev, ip: "127.0.0.1", port: 3100, inspector_port: 9239 };
+if (tunnelUrl) {
+  config.dev = {
+    ...config.dev,
+    ip: "127.0.0.1",
+    port: 3100,
+    inspector_port: 9239,
+    // Preserve the public HTTPS origin when Wrangler forwards tunnel requests.
+    upstream_protocol: "https",
+  };
+}
 config.d1_databases[0].migrations_dir = migrationDirectory;
 const configPath = path.join(runtimeDirectory, "wrangler.json");
 await writeFile(configPath, JSON.stringify(config, null, 2));
