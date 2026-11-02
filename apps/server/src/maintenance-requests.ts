@@ -5,11 +5,12 @@ import {
   maintenanceRequest,
   maintenanceResponse,
 } from "@Maintenance-Request-System/db/schema/maintenance-request";
-import { asc, desc, eq, getTableColumns, inArray, isNull, or } from "drizzle-orm";
+import { asc, desc, eq, getTableColumns, inArray } from "drizzle-orm";
 import { alias } from "drizzle-orm/sqlite-core";
 import { Hono } from "hono";
 import { HTTPException } from "hono/http-exception";
 
+import { assignMaintenanceRequest, listAssignableTechnicians } from "./administrator-functions";
 import {
   deleteResolvedMaintenanceRequest,
   resolveMaintenanceRequest,
@@ -67,10 +68,7 @@ export function createMaintenanceRequestRoutes(dependencies: Dependencies) {
         currentUser.role === "user"
           ? eq(maintenanceRequest.requesterId, currentUser.id)
           : currentUser.role === "technician"
-            ? or(
-                isNull(maintenanceRequest.assignedToId),
-                eq(maintenanceRequest.assignedToId, currentUser.id),
-              )
+            ? eq(maintenanceRequest.assignedToId, currentUser.id)
             : undefined,
       )
       .orderBy(desc(maintenanceRequest.createdAt), asc(maintenanceRequest.id));
@@ -100,6 +98,21 @@ export function createMaintenanceRequestRoutes(dependencies: Dependencies) {
         responses: byRequest.get(request.id) ?? [],
       })),
     });
+  });
+
+  app.get("/technicians", async (c) => {
+    const technicians = await listAssignableTechnicians(c.get("database"), c.get("currentUser"));
+    return c.json({ technicians });
+  });
+
+  app.post("/:id/assign", async (c) => {
+    const request = await assignMaintenanceRequest(
+      c.get("database"),
+      c.get("currentUser"),
+      c.req.param("id"),
+      await c.req.json().catch(() => null),
+    );
+    return c.json({ request });
   });
 
   app.post("/", async (c) => {

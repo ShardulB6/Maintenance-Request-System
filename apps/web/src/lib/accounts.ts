@@ -28,5 +28,5 @@ export function reviewAccount(id: string, decision: "approve" | "reject") {
 }
 export function accountDestination(account: Account) {
   if (account.role === "user" && account.requestedRole) return "/pending-approval" as const;
-  return account.role === "admin" ? ("/admin/accounts" as const) : ("/dashboard" as const);
+  return "/dashboard" as const;
 }

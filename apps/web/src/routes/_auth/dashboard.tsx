@@ -2,7 +2,7 @@ import { Link, createFileRoute, redirect } from "@tanstack/react-router";
 import { ClipboardList, ShieldCheck, Wrench } from "lucide-react";
 
 import { MaintenanceWorkspace } from "@/components/maintenance-workspace";
-import { getMaintenanceRequests } from "@/lib/maintenance-requests";
+import { getAssignableTechnicians, getMaintenanceRequests } from "@/lib/maintenance-requests";
 
 export const Route = createFileRoute("/_auth/dashboard")({
   component: RouteComponent,
@@ -12,12 +12,16 @@ export const Route = createFileRoute("/_auth/dashboard")({
     }
   },
   loader: async ({ context }) => {
-    if (context.account.role === "admin") return { requests: [], error: "" };
     try {
-      return { requests: await getMaintenanceRequests(), error: "" };
+      const [requests, technicians] = await Promise.all([
+        getMaintenanceRequests(),
+        context.account.role === "admin" ? getAssignableTechnicians() : Promise.resolve([]),
+      ]);
+      return { requests, technicians, error: "" };
     } catch (cause) {
       return {
         requests: [],
+        technicians: [],
         error: cause instanceof Error ? cause.message : "Unable to load requests",
       };
     }
@@ -26,7 +30,7 @@ export const Route = createFileRoute("/_auth/dashboard")({
 
 function RouteComponent() {
   const { account } = Route.useRouteContext();
-  const { requests, error } = Route.useLoaderData();
+  const { requests, technicians, error } = Route.useLoaderData();
   const Icon =
     account.role === "admin" ? ShieldCheck : account.role === "technician" ? Wrench : ClipboardList;
 
@@ -38,19 +42,12 @@ function RouteComponent() {
       </div>
       <h1 className="text-3xl font-semibold tracking-tight">Welcome, {account.name}</h1>
       <p className="text-muted-foreground">
-        {account.role === "technician"
-          ? "Review maintenance requests and keep requesters informed."
-          : "You’re signed in to the Maintenance Request System."}
+        {account.role === "admin"
+          ? "Assign maintenance reports to technicians and manage staff access."
+          : account.role === "technician"
+            ? "Review your assigned maintenance requests and keep requesters informed."
+            : "You’re signed in to the Maintenance Request System."}
       </p>
-      {account.role !== "admin" && (
-        <MaintenanceWorkspace
-          key={account.id}
-          role={account.role}
-          currentUserId={account.id}
-          initialRequests={requests}
-          initialError={error}
-        />
-      )}
       {account.role === "admin" && (
         <Link
           to="/admin/accounts"
@@ -60,6 +57,14 @@ function RouteComponent() {
           Review new technician and admin accounts
         </Link>
       )}
+      <MaintenanceWorkspace
+        key={account.id}
+        role={account.role}
+        currentUserId={account.id}
+        initialRequests={requests}
+        initialTechnicians={technicians}
+        initialError={error}
+      />
     </main>
   );
 }

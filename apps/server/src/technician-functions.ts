@@ -5,7 +5,7 @@ import {
   maintenanceRequestIdSchema,
   maintenanceResponse,
 } from "@Maintenance-Request-System/db/schema/maintenance-request";
-import { and, eq, inArray, isNull, or, sql } from "drizzle-orm";
+import { and, eq, sql } from "drizzle-orm";
 import { HTTPException } from "hono/http-exception";
 import { z } from "zod";
 
@@ -126,24 +126,19 @@ export async function respondToMaintenanceRequest(
   ensureCanViewRequest(currentUser, ensureRequestExists(request));
   const now = new Date();
   const responseId = crypto.randomUUID();
-  // Claim and reply in one transaction. A competing technician cannot claim or reply
-  // after another technician has taken the request, even with a stale queue page.
+  // Assignment belongs to administrators. Recheck it atomically so a stale page
+  // cannot post a reply after the request has been reassigned.
   const [, responses] = await database.batch([
     database
       .update(maintenanceRequest)
       .set({
-        assignedToId: currentUser.id,
-        status: "in_progress",
         updatedAt: now,
       })
       .where(
         and(
           eq(maintenanceRequest.id, id),
-          inArray(maintenanceRequest.status, ["open", "in_progress"]),
-          or(
-            isNull(maintenanceRequest.assignedToId),
-            eq(maintenanceRequest.assignedToId, currentUser.id),
-          ),
+          eq(maintenanceRequest.status, "in_progress"),
+          eq(maintenanceRequest.assignedToId, currentUser.id),
         ),
       ),
     database

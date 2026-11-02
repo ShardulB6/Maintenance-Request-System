@@ -4,19 +4,19 @@ This project was created with [Better-T-Stack](https://github.com/AmanVarshney01
 
 ## Use case
 
-The system helps residents report maintenance issues in a residential building and lets approved technicians take on requests and share updates. Administrators control staff access by reviewing technician and admin registrations.
+The system helps residents report maintenance issues in a residential building. Administrators assign reports to approved technicians, who share updates and resolve their assigned requests. Administrators also control staff access by reviewing technician and admin registrations.
 
 | Role              | What they can do                                                                                                                                                                                                                         |
 | ----------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Resident (`user`) | Submit a request with a title, description, location, category (plumbing, electrical, HVAC, or general), and priority (low, normal, high, or urgent). View their own requests, statuses, assigned technicians, and technician responses. |
-| Technician        | View unassigned requests and requests assigned to them. Claim requests by sending the first response, post updates, resolve their in-progress requests with optional notes, and delete their resolved requests.                          |
-| Administrator     | Review, approve, or reject new staff accounts through `/admin/accounts`.                                                                                                                                                                 |
+| Technician        | View only requests assigned to them by an administrator. Post updates, resolve their in-progress requests with optional notes, and delete their resolved requests.                                                                       |
+| Administrator     | View all reports and assign or reassign open and in-progress reports to technicians through `/dashboard`. Review, approve, or reject new staff accounts through `/admin/accounts`.                                                       |
 
 ### Example: reporting a leaking kitchen tap
 
 1. A resident signs in through `/login` and submits a request titled **Leaking kitchen tap**, with the location **Unit 204, kitchen**, category **Plumbing**, priority **Normal**, and a description of the leak. The request starts with status **Open**.
-2. An approved technician signs in through `/technician-login`, opens the dashboard, and responds to the request with a proposed visit time. This assigns the request to that technician and changes its status to **In progress**.
-3. The resident refreshes their dashboard to see the assigned technician and response.
+2. An administrator signs in through `/admin-login`, opens the dashboard, chooses a technician for the report, and selects **Assign report**. This changes its status to **In progress**. Until assignment, technicians cannot view or respond to the report.
+3. The assigned technician signs in through `/technician-login`, opens the dashboard, and responds with a proposed visit time. The resident refreshes their dashboard to see the assigned technician and response.
 4. The assigned technician can add further responses, and the resident can refresh to read those updates.
 5. After fixing the tap, the assigned technician selects **Mark as resolved**, optionally adding notes about the repair. The request changes to **Resolved** and records the resolution time. The resident can refresh to see the result and notes.
 6. The assigned technician can select **Delete resolved request** and confirm to permanently remove the request and its responses from both dashboards.
@@ -253,8 +253,8 @@ Maintenance-Request-System/
 
 Server actions are organized by role in `apps/server/src`:
 
-- `administrator-functions.ts`: list pending staff accounts and approve or reject them.
-- `technician-functions.ts`: claim maintenance requests, post responses, resolve assigned requests, and delete assigned resolved requests.
+- `administrator-functions.ts`: list technicians, assign or reassign active maintenance reports, list pending staff accounts, and approve or reject them.
+- `technician-functions.ts`: post responses to assigned requests, resolve assigned requests, and delete assigned resolved requests.
 - `user-functions.ts`: create maintenance requests.
 - `role-functions.ts`: shared role predicates.
 - `ensure-functions.ts`: shared authentication and request permission guards.

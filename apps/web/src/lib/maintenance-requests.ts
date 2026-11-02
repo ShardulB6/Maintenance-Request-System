@@ -34,6 +34,27 @@ export type MaintenanceResolution = Pick<
   MaintenanceRequest,
   "id" | "status" | "updatedAt" | "resolvedAt" | "resolutionNotes"
 >;
+export type Technician = { id: string; name: string; email: string };
+export type MaintenanceAssignment = Pick<
+  MaintenanceRequest,
+  "id" | "assignedToId" | "technicianName" | "status" | "updatedAt"
+>;
+
+export async function getAssignableTechnicians() {
+  return (await request<{ technicians: Technician[] }>("/requests/technicians")).technicians;
+}
+
+export async function assignRequest(id: string, technicianId: string) {
+  return (
+    await request<{ request: MaintenanceAssignment }>(
+      `/requests/${encodeURIComponent(id)}/assign`,
+      {
+        method: "POST",
+        body: JSON.stringify({ technicianId }),
+      },
+    )
+  ).request;
+}
 
 export async function getMaintenanceRequests() {
   return (await request<{ requests: MaintenanceRequest[] }>("/requests")).requests;

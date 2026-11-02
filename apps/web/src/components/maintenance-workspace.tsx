@@ -17,15 +17,19 @@ import { toast } from "sonner";
 import {
   categories,
   priorities,
+  assignRequest,
   createMaintenanceRequest,
   deleteResolvedRequest,
   getMaintenanceRequests,
+  getAssignableTechnicians,
   resolveRequest,
   respondToRequest,
   type MaintenanceRequest,
+  type MaintenanceAssignment,
   type MaintenanceResolution,
   type MaintenanceResponse,
   type NewMaintenanceRequest,
+  type Technician,
 } from "@/lib/maintenance-requests";
 
 const statusLabels = {
@@ -54,26 +58,35 @@ export function MaintenanceWorkspace({
   role,
   currentUserId,
   initialRequests,
+  initialTechnicians,
   initialError,
 }: {
-  role: "user" | "technician";
+  role: "user" | "technician" | "admin";
   currentUserId: string;
   initialRequests: MaintenanceRequest[];
+  initialTechnicians: Technician[];
   initialError: string;
 }) {
   const [requests, setRequests] = useState(initialRequests);
+  const [technicians, setTechnicians] = useState(initialTechnicians);
   const [error, setError] = useState(initialError);
   const [refreshing, setRefreshing] = useState(false);
   useEffect(() => {
     setRequests(initialRequests);
+    setTechnicians(initialTechnicians);
     setError(initialError);
-  }, [initialRequests, initialError]);
+  }, [initialRequests, initialTechnicians, initialError]);
 
   async function refresh() {
     setRefreshing(true);
     setError("");
     try {
-      setRequests(await getMaintenanceRequests());
+      const [updatedRequests, updatedTechnicians] = await Promise.all([
+        getMaintenanceRequests(),
+        role === "admin" ? getAssignableTechnicians() : Promise.resolve([]),
+      ]);
+      setRequests(updatedRequests);
+      setTechnicians(updatedTechnicians);
     } catch (cause) {
       setError(message(cause));
     } finally {
@@ -87,9 +100,6 @@ export function MaintenanceWorkspace({
         item.id === id
           ? {
               ...item,
-              assignedToId: response.technicianId,
-              technicianName: response.technicianName,
-              status: "in_progress",
               updatedAt: response.createdAt,
               responses: [...item.responses, response],
             }
@@ -104,6 +114,12 @@ export function MaintenanceWorkspace({
     );
   }
 
+  function markAssigned(assignment: MaintenanceAssignment) {
+    setRequests((items) =>
+      items.map((item) => (item.id === assignment.id ? { ...item, ...assignment } : item)),
+    );
+  }
+
   return (
     <div className="space-y-8">
       {role === "user" && (
@@ -113,12 +129,18 @@ export function MaintenanceWorkspace({
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div>
             <h2 id="requests-heading" className="text-xl font-semibold">
-              {role === "user" ? "Your requests" : "Maintenance requests"}
+              {role === "user"
+                ? "Your requests"
+                : role === "admin"
+                  ? "Report assignments"
+                  : "Your assigned requests"}
             </h2>
             <p className="mt-1 text-sm text-muted-foreground">
               {role === "user"
                 ? "Track your requests and read technician responses."
-                : "Reply to an unassigned request to take it on, then share updates and mark it as resolved when the work is complete."}{" "}
+                : role === "admin"
+                  ? "Assign each report to a technician before work begins. You can reassign open or in-progress reports."
+                  : "An administrator assigns your requests. Share updates and mark them as resolved when the work is complete."}{" "}
               Refresh to see the latest updates.
             </p>
           </div>
@@ -134,7 +156,13 @@ export function MaintenanceWorkspace({
               <RequestCard
                 key={request.id}
                 request={request}
-                canRespond={role === "technician"}
+                canRespond={role === "technician" && request.assignedToId === currentUserId}
+                canAssign={
+                  role === "admin" &&
+                  (request.status === "open" || request.status === "in_progress")
+                }
+                technicians={technicians}
+                onAssigned={markAssigned}
                 canResolve={
                   role === "technician" &&
                   request.assignedToId === currentUserId &&
@@ -161,7 +189,9 @@ export function MaintenanceWorkspace({
               <p className="mt-1 text-sm">
                 {role === "user"
                   ? "Create your first maintenance request using the form above."
-                  : "New requests will appear here when you refresh."}
+                  : role === "admin"
+                    ? "New resident reports will appear here when you refresh."
+                    : "Requests will appear here after an administrator assigns them to you. Refresh to check for assignments."}
               </p>
             </div>
           )
@@ -191,7 +221,7 @@ function NewRequestForm({ onCreated }: { onCreated: (request: MaintenanceRequest
       });
       onCreated(request);
       form.reset();
-      toast.success("Request created. A technician can now respond.");
+      toast.success("Request created. An administrator will assign a technician.");
     } catch (cause) {
       setError(message(cause));
     } finally {
@@ -270,6 +300,9 @@ function RequestCard({
   canRespond,
   canResolve,
   canDelete,
+  canAssign,
+  technicians,
+  onAssigned,
   onResponse,
   onResolved,
   onDeleted,
@@ -278,12 +311,29 @@ function RequestCard({
   canRespond: boolean;
   canResolve: boolean;
   canDelete: boolean;
+  canAssign: boolean;
+  technicians: Technician[];
+  onAssigned: (assignment: MaintenanceAssignment) => void;
   onResponse: (id: string, response: MaintenanceResponse) => void;
   onResolved: (resolution: MaintenanceResolution) => void;
   onDeleted: (id: string) => void;
 }) {
-  const [busy, setBusy] = useState<"respond" | "resolve" | "delete" | null>(null);
+  const [busy, setBusy] = useState<"respond" | "resolve" | "delete" | "assign" | null>(null);
   const [error, setError] = useState("");
+  async function assign(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const data = new FormData(event.currentTarget);
+    setBusy("assign");
+    setError("");
+    try {
+      onAssigned(await assignRequest(request.id, String(data.get("technicianId"))));
+      toast.success("Technician assigned to the report.");
+    } catch (cause) {
+      setError(message(cause));
+    } finally {
+      setBusy(null);
+    }
+  }
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const form = event.currentTarget;
@@ -366,8 +416,45 @@ function RequestCard({
       <p className="text-sm text-muted-foreground">
         {request.technicianName
           ? `Technician: ${request.technicianName}`
-          : "Awaiting a technician response"}
+          : "Awaiting administrator assignment"}
       </p>
+      {canAssign && (
+        <form onSubmit={assign} className="space-y-3 border-t pt-4">
+          <label className="block space-y-2 text-sm font-medium">
+            <span>{request.assignedToId ? "Reassign technician" : "Assign technician"}</span>
+            <select
+              key={request.assignedToId ?? "unassigned"}
+              name="technicianId"
+              defaultValue={request.assignedToId ?? ""}
+              required
+              disabled={busy !== null || !technicians.length}
+              className="h-9 w-full border bg-background px-3 text-sm"
+            >
+              <option value="" disabled>
+                Choose a technician
+              </option>
+              {technicians.map((technician) => (
+                <option key={technician.id} value={technician.id}>
+                  {technician.name} ({technician.email})
+                </option>
+              ))}
+            </select>
+          </label>
+          {!technicians.length && (
+            <p className="text-sm text-muted-foreground">
+              No technicians available. Approve a technician account in Account approvals, then
+              refresh.
+            </p>
+          )}
+          <Button type="submit" disabled={busy !== null || !technicians.length}>
+            {busy === "assign"
+              ? "Assigning…"
+              : request.assignedToId
+                ? "Update assignment"
+                : "Assign report"}
+          </Button>
+        </form>
+      )}
       {request.resolvedAt && (
         <div className="space-y-2 rounded-lg bg-primary/10 p-4">
           <p className="flex items-center gap-2 text-sm font-medium">
@@ -398,7 +485,7 @@ function RequestCard({
           <p className="text-sm text-muted-foreground">No responses yet.</p>
         )}
       </div>
-      {canRespond && (request.status === "open" || request.status === "in_progress") && (
+      {canRespond && request.status === "in_progress" && (
         <form onSubmit={submit} className="space-y-3 border-t pt-4">
           <label className="block space-y-2 text-sm font-medium">
             <span>Your response</span>

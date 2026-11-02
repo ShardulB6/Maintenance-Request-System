@@ -28,16 +28,16 @@ function HomeComponent() {
   const title = awaitingAccess
     ? "Account verification"
     : account.role === "admin"
-      ? "Account approvals"
+      ? "Report assignments"
       : account.role === "technician"
         ? "Maintenance requests"
         : "Your maintenance requests";
   const description = awaitingAccess
     ? "View the status of your staff access request."
     : account.role === "admin"
-      ? "Review new technician and admin accounts and manage access."
+      ? "Assign maintenance reports to technicians and review staff accounts."
       : account.role === "technician"
-        ? "Find available work and respond to your assigned requests."
+        ? "View requests assigned by an administrator and share progress updates."
         : "Submit a request, track its progress, and read technician responses.";
 
   return (
