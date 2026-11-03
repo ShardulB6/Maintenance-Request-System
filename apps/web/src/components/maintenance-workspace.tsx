@@ -11,7 +11,7 @@ import {
   Send,
   Trash2,
 } from "lucide-react";
-import { useEffect, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import { toast } from "sonner";
 
 import {
@@ -71,37 +71,72 @@ export function MaintenanceWorkspace({
   const [technicians, setTechnicians] = useState(initialTechnicians);
   const [error, setError] = useState(initialError);
   const [refreshing, setRefreshing] = useState(false);
+  const refreshController = useRef<AbortController | null>(null);
   useEffect(() => {
+    refreshController.current?.abort();
     setRequests(initialRequests);
     setTechnicians(initialTechnicians);
     setError(initialError);
   }, [initialRequests, initialTechnicians, initialError]);
 
-  async function refresh() {
-    setRefreshing(true);
-    setError("");
-    try {
-      const [updatedRequests, updatedTechnicians] = await Promise.all([
-        getMaintenanceRequests(),
-        role === "admin" ? getAssignableTechnicians() : Promise.resolve([]),
-      ]);
-      setRequests(updatedRequests);
-      setTechnicians(updatedTechnicians);
-    } catch (cause) {
-      setError(message(cause));
-    } finally {
-      setRefreshing(false);
-    }
+  const refresh = useCallback(
+    async (background = false) => {
+      if (refreshController.current) return;
+      const controller = new AbortController();
+      refreshController.current = controller;
+      if (!background) {
+        setRefreshing(true);
+        setError("");
+      }
+      try {
+        const [updatedRequests, updatedTechnicians] = await Promise.all([
+          getMaintenanceRequests(controller.signal),
+          role === "admin" ? getAssignableTechnicians(controller.signal) : Promise.resolve([]),
+        ]);
+        if (!controller.signal.aborted) {
+          setRequests(updatedRequests);
+          setTechnicians(updatedTechnicians);
+          setError("");
+        }
+      } catch (cause) {
+        if (!controller.signal.aborted) setError(message(cause));
+      } finally {
+        if (refreshController.current === controller) {
+          refreshController.current = null;
+          setRefreshing(false);
+        }
+      }
+    },
+    [role],
+  );
+
+  useEffect(() => {
+    const interval = window.setInterval(() => void refresh(true), 5000);
+    return () => {
+      window.clearInterval(interval);
+      refreshController.current?.abort();
+      refreshController.current = null;
+    };
+  }, [refresh]);
+
+  function addRequest(request: MaintenanceRequest) {
+    // A refresh started before this save must not overwrite the saved result.
+    refreshController.current?.abort();
+    setRequests((items) => [request, ...items.filter((item) => item.id !== request.id)]);
   }
 
   function addResponse(id: string, response: MaintenanceResponse) {
+    refreshController.current?.abort();
     setRequests((items) =>
       items.map((item) =>
         item.id === id
           ? {
               ...item,
               updatedAt: response.createdAt,
-              responses: [...item.responses, response],
+              responses: [
+                ...item.responses.filter((existing) => existing.id !== response.id),
+                response,
+              ],
             }
           : item,
       ),
@@ -109,22 +144,27 @@ export function MaintenanceWorkspace({
   }
 
   function markResolved(resolution: MaintenanceResolution) {
+    refreshController.current?.abort();
     setRequests((items) =>
       items.map((item) => (item.id === resolution.id ? { ...item, ...resolution } : item)),
     );
   }
 
   function markAssigned(assignment: MaintenanceAssignment) {
+    refreshController.current?.abort();
     setRequests((items) =>
       items.map((item) => (item.id === assignment.id ? { ...item, ...assignment } : item)),
     );
   }
 
+  function removeRequest(id: string) {
+    refreshController.current?.abort();
+    setRequests((items) => items.filter((item) => item.id !== id));
+  }
+
   return (
     <div className="space-y-8">
-      {role === "user" && (
-        <NewRequestForm onCreated={(request) => setRequests((items) => [request, ...items])} />
-      )}
+      {role === "user" && <NewRequestForm onCreated={addRequest} />}
       <section className="space-y-4" aria-labelledby="requests-heading">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div>
@@ -141,10 +181,10 @@ export function MaintenanceWorkspace({
                 : role === "admin"
                   ? "Assign each report to a technician before work begins. You can reassign open or in-progress reports."
                   : "An administrator assigns your requests. Share updates and mark them as resolved when the work is complete."}{" "}
-              Refresh to see the latest updates.
+              Updates appear automatically about every 5 seconds.
             </p>
           </div>
-          <Button variant="outline" onClick={refresh} disabled={refreshing}>
+          <Button variant="outline" onClick={() => void refresh()} disabled={refreshing}>
             <RefreshCw className={refreshing ? "animate-spin" : ""} size={16} />
             {refreshing ? "Refreshing…" : "Refresh"}
           </Button>
@@ -175,7 +215,7 @@ export function MaintenanceWorkspace({
                 }
                 onResponse={addResponse}
                 onResolved={markResolved}
-                onDeleted={(id) => setRequests((items) => items.filter((item) => item.id !== id))}
+                onDeleted={removeRequest}
               />
             ))}
           </div>
@@ -190,8 +230,8 @@ export function MaintenanceWorkspace({
                 {role === "user"
                   ? "Create your first maintenance request using the form above."
                   : role === "admin"
-                    ? "New resident reports will appear here when you refresh."
-                    : "Requests will appear here after an administrator assigns them to you. Refresh to check for assignments."}
+                    ? "New resident reports will appear here automatically."
+                    : "Requests will appear here automatically after an administrator assigns them to you."}
               </p>
             </div>
           )

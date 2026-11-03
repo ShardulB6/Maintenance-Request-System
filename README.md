@@ -16,9 +16,9 @@ The system helps residents report maintenance issues in a residential building. 
 
 1. A resident signs in through `/login` and submits a request titled **Leaking kitchen tap**, with the location **Unit 204, kitchen**, category **Plumbing**, priority **Normal**, and a description of the leak. The request starts with status **Open**.
 2. An administrator signs in through `/admin-login`, opens the dashboard, chooses a technician for the report, and selects **Assign report**. This changes its status to **In progress**. Until assignment, technicians cannot view or respond to the report.
-3. The assigned technician signs in through `/technician-login`, opens the dashboard, and responds with a proposed visit time. The resident refreshes their dashboard to see the assigned technician and response.
-4. The assigned technician can add further responses, and the resident can refresh to read those updates.
-5. After fixing the tap, the assigned technician selects **Mark as resolved**, optionally adding notes about the repair. The request changes to **Resolved** and records the resolution time. The resident can refresh to see the result and notes.
+3. The assigned technician signs in through `/technician-login`, opens the dashboard, and responds with a proposed visit time. Dashboards automatically check for updates about every five seconds, so the resident sees the assigned technician and response without refreshing.
+4. The assigned technician can add further responses, which appear automatically on the resident's dashboard.
+5. After fixing the tap, the assigned technician selects **Mark as resolved**, optionally adding notes about the repair. The request changes to **Resolved** and records the resolution time. The result and notes appear automatically on the resident's dashboard.
 6. The assigned technician can select **Delete resolved request** and confirm to permanently remove the request and its responses from both dashboards.
 
 Technician and admin accounts require approval from an existing administrator before receiving staff access. See [Sign-in and account verification](#sign-in-and-account-verification) for the approval process and [Create the first local admin](#3-create-the-first-local-admin) for initial setup.

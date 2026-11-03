@@ -40,8 +40,9 @@ export type MaintenanceAssignment = Pick<
   "id" | "assignedToId" | "technicianName" | "status" | "updatedAt"
 >;
 
-export async function getAssignableTechnicians() {
-  return (await request<{ technicians: Technician[] }>("/requests/technicians")).technicians;
+export async function getAssignableTechnicians(signal?: AbortSignal) {
+  return (await request<{ technicians: Technician[] }>("/requests/technicians", { signal }))
+    .technicians;
 }
 
 export async function assignRequest(id: string, technicianId: string) {
@@ -56,8 +57,8 @@ export async function assignRequest(id: string, technicianId: string) {
   ).request;
 }
 
-export async function getMaintenanceRequests() {
-  return (await request<{ requests: MaintenanceRequest[] }>("/requests")).requests;
+export async function getMaintenanceRequests(signal?: AbortSignal) {
+  return (await request<{ requests: MaintenanceRequest[] }>("/requests", { signal })).requests;
 }
 export async function createMaintenanceRequest(data: NewMaintenanceRequest) {
   return (
