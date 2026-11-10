@@ -9,6 +9,8 @@ import {
   Plus,
   RefreshCw,
   Send,
+  ShieldCheck,
+  Wrench,
   Trash2,
 } from "lucide-react";
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
@@ -17,7 +19,6 @@ import { toast } from "sonner";
 import {
   categories,
   priorities,
-  assignRequest,
   createMaintenanceRequest,
   deleteResolvedRequest,
   getMaintenanceRequests,
@@ -32,13 +33,9 @@ import {
   type Technician,
 } from "@/lib/maintenance-requests";
 
-const statusLabels = {
-  open: "Open",
-  in_progress: "In progress",
-  resolved: "Resolved",
-  closed: "Closed",
-  cancelled: "Cancelled",
-};
+import { ReportAssignment } from "./report-assignment";
+import { ReportDashboard, statusLabels } from "./report-dashboard";
+
 const date = (value: string) => new Date(value).toLocaleString();
 const message = (error: unknown) =>
   error instanceof Error ? error.message : "Unable to save. Please try again.";
@@ -162,25 +159,72 @@ export function MaintenanceWorkspace({
     setRequests((items) => items.filter((item) => item.id !== id));
   }
 
+  function renderDetails(request: MaintenanceRequest) {
+    return (
+      <RequestCard
+        key={request.id}
+        request={request}
+        canRespond={role === "technician" && request.assignedToId === currentUserId}
+        canAssign={
+          role === "admin" && (request.status === "open" || request.status === "in_progress")
+        }
+        technicians={technicians}
+        onAssigned={markAssigned}
+        canResolve={
+          role === "technician" &&
+          request.assignedToId === currentUserId &&
+          request.status === "in_progress"
+        }
+        canDelete={
+          role === "technician" &&
+          request.assignedToId === currentUserId &&
+          request.status === "resolved"
+        }
+        onResponse={addResponse}
+        onResolved={markResolved}
+        onDeleted={removeRequest}
+      />
+    );
+  }
+
+  const Heading = role === "user" ? "h2" : "h1";
+
   return (
     <div className="space-y-8">
       {role === "user" && <NewRequestForm onCreated={addRequest} />}
-      <section className="space-y-4" aria-labelledby="requests-heading">
+      <section className="space-y-8" aria-labelledby="requests-heading">
         <div className="flex flex-wrap items-start justify-between gap-4">
-          <div>
-            <h2 id="requests-heading" className="text-xl font-semibold">
+          <div className={role === "user" ? "" : "space-y-3"}>
+            {role !== "user" && (
+              <p className="flex items-center gap-2 text-sm font-medium text-muted-foreground">
+                {role === "admin" ? <ShieldCheck size={16} /> : <Wrench size={16} />}
+                {role === "admin" ? "Admin workspace" : "Technician workspace"}
+              </p>
+            )}
+            <Heading
+              id="requests-heading"
+              className={
+                role === "user" ? "text-xl font-semibold" : "text-3xl font-semibold tracking-tight"
+              }
+            >
               {role === "user"
                 ? "Your requests"
                 : role === "admin"
                   ? "Report assignments"
-                  : "Your assigned requests"}
-            </h2>
-            <p className="mt-1 text-sm text-muted-foreground">
+                  : "Assigned reports"}
+            </Heading>
+            <p
+              className={
+                role === "user"
+                  ? "mt-1 text-sm text-muted-foreground"
+                  : "max-w-2xl text-muted-foreground"
+              }
+            >
               {role === "user"
                 ? "Track your requests and read technician responses."
                 : role === "admin"
-                  ? "Assign each report to a technician before work begins. You can reassign open or in-progress reports."
-                  : "An administrator assigns your requests. Share updates and mark them as resolved when the work is complete."}{" "}
+                  ? "See technician workloads, assign reports, and open a report for its full details."
+                  : "Open an assigned report to read its details, share updates, and mark completed work as resolved."}{" "}
               Updates appear automatically about every 5 seconds.
             </p>
           </div>
@@ -190,48 +234,23 @@ export function MaintenanceWorkspace({
           </Button>
         </div>
         <ErrorMessage error={error} />
-        {requests.length ? (
-          <div className="space-y-4">
-            {requests.map((request) => (
-              <RequestCard
-                key={request.id}
-                request={request}
-                canRespond={role === "technician" && request.assignedToId === currentUserId}
-                canAssign={
-                  role === "admin" &&
-                  (request.status === "open" || request.status === "in_progress")
-                }
-                technicians={technicians}
-                onAssigned={markAssigned}
-                canResolve={
-                  role === "technician" &&
-                  request.assignedToId === currentUserId &&
-                  request.status === "in_progress"
-                }
-                canDelete={
-                  role === "technician" &&
-                  request.assignedToId === currentUserId &&
-                  request.status === "resolved"
-                }
-                onResponse={addResponse}
-                onResolved={markResolved}
-                onDeleted={removeRequest}
-              />
-            ))}
-          </div>
+        {role !== "user" ? (
+          <ReportDashboard
+            role={role}
+            requests={requests}
+            technicians={technicians}
+            onAssigned={markAssigned}
+            renderDetails={renderDetails}
+          />
+        ) : requests.length ? (
+          <div className="space-y-4">{requests.map(renderDetails)}</div>
         ) : (
           !error && (
             <div className="rounded-xl border border-dashed p-10 text-center text-muted-foreground">
               <ClipboardList className="mx-auto mb-3" size={28} />
-              <p className="font-medium">
-                {role === "user" ? "No requests yet" : "No requests available"}
-              </p>
+              <p className="font-medium">No requests yet</p>
               <p className="mt-1 text-sm">
-                {role === "user"
-                  ? "Create your first maintenance request using the form above."
-                  : role === "admin"
-                    ? "New resident reports will appear here automatically."
-                    : "Requests will appear here automatically after an administrator assigns them to you."}
+                Create your first maintenance request using the form above.
               </p>
             </div>
           )
@@ -358,22 +377,8 @@ function RequestCard({
   onResolved: (resolution: MaintenanceResolution) => void;
   onDeleted: (id: string) => void;
 }) {
-  const [busy, setBusy] = useState<"respond" | "resolve" | "delete" | "assign" | null>(null);
+  const [busy, setBusy] = useState<"respond" | "resolve" | "delete" | null>(null);
   const [error, setError] = useState("");
-  async function assign(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    const data = new FormData(event.currentTarget);
-    setBusy("assign");
-    setError("");
-    try {
-      onAssigned(await assignRequest(request.id, String(data.get("technicianId"))));
-      toast.success("Technician assigned to the report.");
-    } catch (cause) {
-      setError(message(cause));
-    } finally {
-      setBusy(null);
-    }
-  }
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const form = event.currentTarget;
@@ -459,41 +464,9 @@ function RequestCard({
           : "Awaiting administrator assignment"}
       </p>
       {canAssign && (
-        <form onSubmit={assign} className="space-y-3 border-t pt-4">
-          <label className="block space-y-2 text-sm font-medium">
-            <span>{request.assignedToId ? "Reassign technician" : "Assign technician"}</span>
-            <select
-              key={request.assignedToId ?? "unassigned"}
-              name="technicianId"
-              defaultValue={request.assignedToId ?? ""}
-              required
-              disabled={busy !== null || !technicians.length}
-              className="h-9 w-full border bg-background px-3 text-sm"
-            >
-              <option value="" disabled>
-                Choose a technician
-              </option>
-              {technicians.map((technician) => (
-                <option key={technician.id} value={technician.id}>
-                  {technician.name} ({technician.email})
-                </option>
-              ))}
-            </select>
-          </label>
-          {!technicians.length && (
-            <p className="text-sm text-muted-foreground">
-              No technicians available. Approve a technician account in Account approvals, then
-              refresh.
-            </p>
-          )}
-          <Button type="submit" disabled={busy !== null || !technicians.length}>
-            {busy === "assign"
-              ? "Assigning…"
-              : request.assignedToId
-                ? "Update assignment"
-                : "Assign report"}
-          </Button>
-        </form>
+        <div className="border-t pt-4">
+          <ReportAssignment request={request} technicians={technicians} onAssigned={onAssigned} />
+        </div>
       )}
       {request.resolvedAt && (
         <div className="space-y-2 rounded-lg bg-primary/10 p-4">

@@ -9,19 +9,25 @@ The system helps residents report maintenance issues in a residential building. 
 | Role              | What they can do                                                                                                                                                                                                                         |
 | ----------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Resident (`user`) | Submit a request with a title, description, location, category (plumbing, electrical, HVAC, or general), and priority (low, normal, high, or urgent). View their own requests, statuses, assigned technicians, and technician responses. |
-| Technician        | View only requests assigned to them by an administrator. Post updates, resolve their in-progress requests with optional notes, and delete their resolved requests.                                                                       |
-| Administrator     | View all reports and assign or reassign open and in-progress reports to technicians through `/dashboard`. Review, approve, or reject new staff accounts through `/admin/accounts`.                                                       |
+| Technician        | View a dashboard of requests assigned to them by an administrator and click a report to read its details. Post updates, resolve their in-progress requests with optional notes, and delete their resolved requests.                      |
+| Administrator     | View report counts and technician workloads, search and filter reports, and assign or reassign active reports through `/dashboard`. Review, approve, or reject new staff accounts through `/admin/accounts`.                             |
 
 ### Example: reporting a leaking kitchen tap
 
 1. A resident signs in through `/login` and submits a request titled **Leaking kitchen tap**, with the location **Unit 204, kitchen**, category **Plumbing**, priority **Normal**, and a description of the leak. The request starts with status **Open**.
-2. An administrator signs in through `/admin-login`, opens the dashboard, chooses a technician for the report, and selects **Assign report**. This changes its status to **In progress**. Until assignment, technicians cannot view or respond to the report.
+2. An administrator signs in through `/admin-login`, opens the dashboard, reviews technician workloads, chooses a technician in the report row, and selects **Assign report**. This changes its status to **In progress**. Until assignment, technicians cannot view or respond to the report.
 3. The assigned technician signs in through `/technician-login`, opens the dashboard, and responds with a proposed visit time. Dashboards automatically check for updates about every five seconds, so the resident sees the assigned technician and response without refreshing.
 4. The assigned technician can add further responses, which appear automatically on the resident's dashboard.
 5. After fixing the tap, the assigned technician selects **Mark as resolved**, optionally adding notes about the repair. The request changes to **Resolved** and records the resolution time. The result and notes appear automatically on the resident's dashboard.
 6. The assigned technician can select **Delete resolved request** and confirm to permanently remove the request and its responses from both dashboards.
 
 Technician and admin accounts require approval from an existing administrator before receiving staff access. See [Sign-in and account verification](#sign-in-and-account-verification) for the approval process and [Create the first local admin](#3-create-the-first-local-admin) for initial setup.
+
+### Report dashboards
+
+Administrators see report totals, unassigned reports, work in progress, and resolved reports. The technician workload panel shows each technician’s active and total assignments; select a technician or **Unassigned** to filter the report table. Assign or reassign active reports directly from a row or from the report’s detail view.
+
+Technicians see a dashboard of their own assigned reports, with progress and priority counts. Both staff dashboards support search, status and priority filters. Select **View report** to read the full description, location, requester, assignment, responses, and resolution notes. Technicians can post updates and resolve work from this view. **Back to reports** returns to the dashboard with its filters preserved. Assignments and updates refresh automatically about every five seconds.
 
 ## Features
 
