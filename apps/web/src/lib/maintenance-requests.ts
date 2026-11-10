@@ -12,8 +12,8 @@ export type NewMaintenanceRequest = {
 export type MaintenanceResponse = {
   id: string;
   requestId: string;
-  technicianId: string;
-  technicianName: string;
+  authorId: string;
+  authorName: string;
   message: string;
   createdAt: string;
 };

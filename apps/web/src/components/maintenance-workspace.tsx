@@ -164,7 +164,14 @@ export function MaintenanceWorkspace({
       <RequestCard
         key={request.id}
         request={request}
-        canRespond={role === "technician" && request.assignedToId === currentUserId}
+        canRespond={
+          (role === "user" &&
+            request.requesterId === currentUserId &&
+            (request.status === "open" || request.status === "in_progress")) ||
+          (role === "technician" &&
+            request.assignedToId === currentUserId &&
+            request.status === "in_progress")
+        }
         canAssign={
           role === "admin" && (request.status === "open" || request.status === "in_progress")
         }
@@ -221,7 +228,7 @@ export function MaintenanceWorkspace({
               }
             >
               {role === "user"
-                ? "Track your requests and read technician responses."
+                ? "Track your requests and exchange messages with your technician."
                 : role === "admin"
                   ? "See technician workloads, assign reports, and open a report for its full details."
                   : "Open an assigned report to read its details, share updates, and mark completed work as resolved."}{" "}
@@ -389,7 +396,7 @@ function RequestCard({
       const response = await respondToRequest(request.id, String(data.get("message")));
       onResponse(request.id, response);
       form.reset();
-      toast.success("Response sent to the requester.");
+      toast.success("Message sent.");
     } catch (cause) {
       setError(message(cause));
     } finally {
@@ -482,31 +489,41 @@ function RequestCard({
       <div className="space-y-3 border-t pt-4">
         <h4 className="flex items-center gap-2 text-sm font-medium">
           <MessageSquare size={16} />
-          Technician responses
+          Report messages
         </h4>
         {request.responses.length ? (
           request.responses.map((response) => (
             <div key={response.id} className="space-y-2 rounded-lg bg-muted/50 p-4">
               <p className="text-xs text-muted-foreground">
-                <span className="font-medium text-foreground">{response.technicianName}</span> ·{" "}
-                {date(response.createdAt)}
+                <span className="font-medium text-foreground">{response.authorName}</span>{" "}
+                <span className="rounded-full bg-background px-2 py-0.5 text-xs">
+                  {response.authorId === request.requesterId ? "Resident" : "Technician"}
+                </span>{" "}
+                · {date(response.createdAt)}
               </p>
               <p className="whitespace-pre-wrap break-words text-sm">{response.message}</p>
             </div>
           ))
         ) : (
-          <p className="text-sm text-muted-foreground">No responses yet.</p>
+          <p className="text-sm text-muted-foreground">No messages yet.</p>
         )}
       </div>
-      {canRespond && request.status === "in_progress" && (
+      {(request.status === "resolved" ||
+        request.status === "closed" ||
+        request.status === "cancelled") && (
+        <p className="border-t pt-4 text-sm text-muted-foreground">
+          This report is {statusLabels[request.status].toLowerCase()}. Messages are read-only.
+        </p>
+      )}
+      {canRespond && (
         <form onSubmit={submit} className="space-y-3 border-t pt-4">
           <label className="block space-y-2 text-sm font-medium">
-            <span>Your response</span>
+            <span>Your message</span>
             <Textarea name="message" required maxLength={5000} rows={3} disabled={busy !== null} />
           </label>
           <Button type="submit" disabled={busy !== null}>
             <Send size={16} />
-            {busy === "respond" ? "Sending…" : "Send response"}
+            {busy === "respond" ? "Sending…" : "Send message"}
           </Button>
         </form>
       )}

@@ -14,9 +14,9 @@ import { assignMaintenanceRequest, listAssignableTechnicians } from "./administr
 import {
   deleteResolvedMaintenanceRequest,
   resolveMaintenanceRequest,
-  respondToMaintenanceRequest,
 } from "./technician-functions";
 import { createMaintenanceRequest } from "./user-functions";
+import { respondToMaintenanceRequest } from "./report-messages";
 
 type Dependencies = {
   getDb: () => Database;
@@ -75,9 +75,9 @@ export function createMaintenanceRequestRoutes(dependencies: Dependencies) {
 
     const responses = requests.length
       ? await database
-          .select({ ...getTableColumns(maintenanceResponse), technicianName: user.name })
+          .select({ ...getTableColumns(maintenanceResponse), authorName: user.name })
           .from(maintenanceResponse)
-          .innerJoin(user, eq(user.id, maintenanceResponse.technicianId))
+          .innerJoin(user, eq(user.id, maintenanceResponse.authorId))
           .where(
             inArray(
               maintenanceResponse.requestId,

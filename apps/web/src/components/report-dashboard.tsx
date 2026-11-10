@@ -29,6 +29,8 @@ export const statusLabels = {
   cancelled: "Cancelled",
 };
 
+const priorityOrder = { urgent: 0, high: 1, normal: 2, low: 3 };
+
 export function ReportDashboard({
   role,
   requests,
@@ -91,6 +93,14 @@ export function ReportDashboard({
           item.category,
         ].some((value) => value?.toLowerCase().includes(query))),
   );
+  if (role === "technician") {
+    filtered.sort(
+      (a, b) =>
+        priorityOrder[a.priority] - priorityOrder[b.priority] ||
+        new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime() ||
+        a.id.localeCompare(b.id),
+    );
+  }
   const hasFilters = !!query || status !== "all" || priority !== "all" || assignee !== "all";
 
   function clearFilters() {
@@ -233,6 +243,7 @@ export function ReportDashboard({
         <div className="flex flex-wrap items-center justify-between gap-3 border-b px-4 py-3">
           <p role="status" className="text-sm text-muted-foreground">
             Showing {filtered.length} of {requests.length} reports
+            {role === "technician" && " · Highest priority first"}
           </p>
           <div className="flex flex-wrap items-center gap-2">
             <select

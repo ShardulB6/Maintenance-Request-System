@@ -95,6 +95,25 @@ export function ensureCanViewRequest<T extends Request>(
   throw new HTTPException(403, { message: "You cannot access this maintenance request" });
 }
 
+// Residents can follow up on their own reports until the work is resolved.
+// Technician replies require an active assignment, as before.
+export function ensureCanMessageRequest<T extends Request>(
+  user: UserWithRole,
+  request: T,
+): ViewableRequest<T> {
+  ensureRole(user, ["user", "technician"]);
+  const viewable = ensureCanViewRequest(user, request);
+  if (isUser(user) && request.status !== "open" && request.status !== "in_progress") {
+    throw new HTTPException(409, {
+      message: "Messages are read-only once a report is resolved, closed, or cancelled.",
+    });
+  }
+  if (isTechnician(user) && request.status !== "in_progress") {
+    throw new HTTPException(409, { message: "Technicians can only message in-progress reports." });
+  }
+  return viewable;
+}
+
 // Editing covers request details; assignment and status changes use separate guards.
 export function ensureCanEditRequest<T extends Request>(
   user: UserWithRole,

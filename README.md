@@ -6,11 +6,11 @@ This project was created with [Better-T-Stack](https://github.com/AmanVarshney01
 
 The system helps residents report maintenance issues in a residential building. Administrators assign reports to approved technicians, who share updates and resolve their assigned requests. Administrators also control staff access by reviewing technician and admin registrations.
 
-| Role              | What they can do                                                                                                                                                                                                                         |
-| ----------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Resident (`user`) | Submit a request with a title, description, location, category (plumbing, electrical, HVAC, or general), and priority (low, normal, high, or urgent). View their own requests, statuses, assigned technicians, and technician responses. |
-| Technician        | View a dashboard of requests assigned to them by an administrator and click a report to read its details. Post updates, resolve their in-progress requests with optional notes, and delete their resolved requests.                      |
-| Administrator     | View report counts and technician workloads, search and filter reports, and assign or reassign active reports through `/dashboard`. Review, approve, or reject new staff accounts through `/admin/accounts`.                             |
+| Role              | What they can do                                                                                                                                                                                                                                                                                                                                                                |
+| ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Resident (`user`) | Submit a request with a title, description, location, category (plumbing, electrical, HVAC, or general), and priority (low, normal, high, or urgent). View their own requests, statuses, and assigned technicians. Exchange messages with technicians on their own reports, while reports are open or in progress, including before assignment. Resolved reports are read-only. |
+| Technician        | View a dashboard of requests assigned to them by an administrator and click a report to read its details. Post updates, resolve their in-progress requests with optional notes, and delete their resolved requests.                                                                                                                                                             |
+| Administrator     | View report counts and technician workloads, search and filter reports, and assign or reassign active reports through `/dashboard`. Review, approve, or reject new staff accounts through `/admin/accounts`.                                                                                                                                                                    |
 
 ### Example: reporting a leaking kitchen tap
 
@@ -27,7 +27,7 @@ Technician and admin accounts require approval from an existing administrator be
 
 Administrators see report totals, unassigned reports, work in progress, and resolved reports. The technician workload panel shows each technician’s active and total assignments; select a technician or **Unassigned** to filter the report table. Assign or reassign active reports directly from a row or from the report’s detail view.
 
-Technicians see a dashboard of their own assigned reports, with progress and priority counts. Both staff dashboards support search, status and priority filters. Select **View report** to read the full description, location, requester, assignment, responses, and resolution notes. Technicians can post updates and resolve work from this view. **Back to reports** returns to the dashboard with its filters preserved. Assignments and updates refresh automatically about every five seconds.
+Technicians see a dashboard of their own assigned reports, ordered by priority (urgent, high, normal, then low), with newest reports first within each priority. The dashboard also shows progress and priority counts. Both staff dashboards support search, status and priority filters. Select **View report** to read the full description, location, requester, assignment, responses, and resolution notes. Residents can send messages on their own open or in-progress reports; conversations become read-only after resolution, closure, or cancellation; residents, assigned technicians, and administrators can read the conversation, with each message labeled by sender. Technicians can post updates and resolve work from this view. **Back to reports** returns to the dashboard with its filters preserved. Assignments and updates refresh automatically about every five seconds.
 
 ## Features
 
@@ -276,7 +276,8 @@ Maintenance-Request-System/
 Server actions are organized by role in `apps/server/src`:
 
 - `administrator-functions.ts`: list technicians, assign or reassign active maintenance reports, list pending staff accounts, and approve or reject them.
-- `technician-functions.ts`: post responses to assigned requests, resolve assigned requests, and delete assigned resolved requests.
+- `technician-functions.ts`: resolve assigned requests and delete assigned resolved requests.
+- `report-messages.ts`: validate and save messages from report owners and assigned technicians. Existing technician replies are preserved; no database migration is needed.
 - `user-functions.ts`: create maintenance requests.
 - `role-functions.ts`: shared role predicates.
 - `ensure-functions.ts`: shared authentication and request permission guards.
