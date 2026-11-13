@@ -17,6 +17,7 @@ import {
 } from "./technician-functions";
 import { createMaintenanceRequest } from "./user-functions";
 import { respondToMaintenanceRequest } from "./report-messages";
+import { changeMaintenanceRequestPriority } from "./report-priority";
 
 type Dependencies = {
   getDb: () => Database;
@@ -122,6 +123,16 @@ export function createMaintenanceRequestRoutes(dependencies: Dependencies) {
       await c.req.json().catch(() => null),
     );
     return c.json({ request }, 201);
+  });
+
+  app.post("/:id/priority", async (c) => {
+    const request = await changeMaintenanceRequestPriority(
+      c.get("database"),
+      c.get("currentUser"),
+      c.req.param("id"),
+      await c.req.json().catch(() => null),
+    );
+    return c.json({ request });
   });
 
   app.post("/:id/responses", async (c) => {

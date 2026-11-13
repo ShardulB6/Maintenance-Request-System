@@ -2,12 +2,12 @@ import { request } from "./api";
 
 export const categories = ["plumbing", "electrical", "hvac", "general"] as const;
 export const priorities = ["low", "normal", "high", "urgent"] as const;
+export type RequestPriority = (typeof priorities)[number];
 export type NewMaintenanceRequest = {
   title: string;
   description: string;
   location: string;
   category: (typeof categories)[number];
-  priority: (typeof priorities)[number];
 };
 export type MaintenanceResponse = {
   id: string;
@@ -19,6 +19,7 @@ export type MaintenanceResponse = {
 };
 export type MaintenanceRequest = NewMaintenanceRequest & {
   id: string;
+  priority: RequestPriority | null;
   requesterId: string;
   requesterName: string;
   assignedToId: string | null;
@@ -35,6 +36,7 @@ export type MaintenanceResolution = Pick<
   "id" | "status" | "updatedAt" | "resolvedAt" | "resolutionNotes"
 >;
 export type Technician = { id: string; name: string; email: string };
+export type MaintenancePriorityUpdate = Pick<MaintenanceRequest, "id" | "priority" | "updatedAt">;
 export type MaintenanceAssignment = Pick<
   MaintenanceRequest,
   "id" | "assignedToId" | "technicianName" | "status" | "updatedAt"
@@ -53,6 +55,15 @@ export async function assignRequest(id: string, technicianId: string) {
         method: "POST",
         body: JSON.stringify({ technicianId }),
       },
+    )
+  ).request;
+}
+
+export async function changeRequestPriority(id: string, priority: RequestPriority | null) {
+  return (
+    await request<{ request: MaintenancePriorityUpdate }>(
+      `/requests/${encodeURIComponent(id)}/priority`,
+      { method: "POST", body: JSON.stringify({ priority }) },
     )
   ).request;
 }

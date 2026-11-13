@@ -4,7 +4,6 @@ import {
   maintenanceRequest,
   maintenanceRequestCategories,
   maintenanceRequestIdSchema,
-  maintenanceRequestPriorities,
 } from "@Maintenance-Request-System/db/schema/maintenance-request";
 import { HTTPException } from "hono/http-exception";
 import { z } from "zod";
@@ -17,7 +16,6 @@ const createRequestSchema = z
     description: z.string().trim().min(1).max(5000),
     location: z.string().trim().min(1).max(200),
     category: z.enum(maintenanceRequestCategories),
-    priority: z.enum(maintenanceRequestPriorities).default("normal"),
   })
   .strict();
 
@@ -31,13 +29,14 @@ export async function createMaintenanceRequest(
   if (!parsed.success) {
     throw new HTTPException(400, {
       message:
-        "Enter a title, description, location, valid category and priority within the allowed lengths.",
+        "Enter a title, description, location and valid category within the allowed lengths. Priority is set by staff.",
     });
   }
   const [request] = await database
     .insert(maintenanceRequest)
     .values({
       ...parsed.data,
+      priority: null,
       id: maintenanceRequestIdSchema.parse(crypto.randomUUID()),
       requesterId: currentUser.id,
     })

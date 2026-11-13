@@ -18,7 +18,6 @@ import { toast } from "sonner";
 
 import {
   categories,
-  priorities,
   createMaintenanceRequest,
   deleteResolvedRequest,
   getMaintenanceRequests,
@@ -29,12 +28,14 @@ import {
   type MaintenanceAssignment,
   type MaintenanceResolution,
   type MaintenanceResponse,
+  type MaintenancePriorityUpdate,
   type NewMaintenanceRequest,
   type Technician,
 } from "@/lib/maintenance-requests";
 
 import { ReportAssignment } from "./report-assignment";
 import { ReportDashboard, statusLabels } from "./report-dashboard";
+import { ReportPriority } from "./report-priority";
 
 const date = (value: string) => new Date(value).toLocaleString();
 const message = (error: unknown) =>
@@ -159,11 +160,22 @@ export function MaintenanceWorkspace({
     setRequests((items) => items.filter((item) => item.id !== id));
   }
 
+  function markPriorityChanged(update: MaintenancePriorityUpdate) {
+    refreshController.current?.abort();
+    setRequests((items) =>
+      items.map((item) => (item.id === update.id ? { ...item, ...update } : item)),
+    );
+  }
+
   function renderDetails(request: MaintenanceRequest) {
     return (
       <RequestCard
         key={request.id}
         request={request}
+        canChangePriority={
+          role === "admin" || (role === "technician" && request.assignedToId === currentUserId)
+        }
+        onPriorityChanged={markPriorityChanged}
         canRespond={
           (role === "user" &&
             request.requesterId === currentUserId &&
@@ -230,8 +242,8 @@ export function MaintenanceWorkspace({
               {role === "user"
                 ? "Track your requests and exchange messages with your technician."
                 : role === "admin"
-                  ? "See technician workloads, assign reports, and open a report for its full details."
-                  : "Open an assigned report to read its details, share updates, and mark completed work as resolved."}{" "}
+                  ? "Review reports awaiting priority, set priorities, and assign technicians."
+                  : "Review assigned reports awaiting priority, set priorities, share updates, and resolve completed work."}{" "}
               Updates appear automatically about every 5 seconds.
             </p>
           </div>
@@ -247,6 +259,7 @@ export function MaintenanceWorkspace({
             requests={requests}
             technicians={technicians}
             onAssigned={markAssigned}
+            onPriorityChanged={markPriorityChanged}
             renderDetails={renderDetails}
           />
         ) : requests.length ? (
@@ -283,11 +296,10 @@ function NewRequestForm({ onCreated }: { onCreated: (request: MaintenanceRequest
         description: String(data.get("description")),
         location: String(data.get("location")),
         category: data.get("category") as NewMaintenanceRequest["category"],
-        priority: data.get("priority") as NewMaintenanceRequest["priority"],
       });
       onCreated(request);
       form.reset();
-      toast.success("Request created. An administrator will assign a technician.");
+      toast.success("Request created. Staff will set its priority and assign a technician.");
     } catch (cause) {
       setError(message(cause));
     } finally {
@@ -302,7 +314,8 @@ function NewRequestForm({ onCreated }: { onCreated: (request: MaintenanceRequest
         Create a request
       </h2>
       <p className="mt-1 text-sm text-muted-foreground">
-        Tell us what needs fixing and where to find it.
+        Tell us what needs fixing and where to find it. An administrator or technician will set the
+        priority.
       </p>
       <form onSubmit={submit} className="mt-5 space-y-4">
         <fieldset disabled={busy} className="space-y-4">
@@ -335,20 +348,6 @@ function NewRequestForm({ onCreated }: { onCreated: (request: MaintenanceRequest
                 ))}
               </select>
             </label>
-            <label className="space-y-2 text-sm font-medium">
-              <span>Priority</span>
-              <select
-                name="priority"
-                defaultValue="normal"
-                className="h-9 w-full border bg-background px-3 text-sm"
-              >
-                {priorities.map((priority) => (
-                  <option key={priority} value={priority}>
-                    {priority[0].toUpperCase() + priority.slice(1)}
-                  </option>
-                ))}
-              </select>
-            </label>
           </div>
           <ErrorMessage error={error} />
           <Button type="submit">
@@ -367,6 +366,8 @@ function RequestCard({
   canResolve,
   canDelete,
   canAssign,
+  canChangePriority,
+  onPriorityChanged,
   technicians,
   onAssigned,
   onResponse,
@@ -378,6 +379,8 @@ function RequestCard({
   canResolve: boolean;
   canDelete: boolean;
   canAssign: boolean;
+  canChangePriority: boolean;
+  onPriorityChanged: (update: MaintenancePriorityUpdate) => void;
   technicians: Technician[];
   onAssigned: (assignment: MaintenanceAssignment) => void;
   onResponse: (id: string, response: MaintenanceResponse) => void;
@@ -462,9 +465,17 @@ function RequestCard({
         <span className="capitalize">
           {request.category === "hvac" ? "HVAC" : request.category}
         </span>
-        <span className="capitalize">{request.priority} priority</span>
+        <span className="capitalize">
+          {request.priority ? `${request.priority} priority` : "Awaiting priority"}
+        </span>
       </div>
       <p className="whitespace-pre-wrap break-words text-sm">{request.description}</p>
+      {canChangePriority && (
+        <div className="space-y-2 border-t pt-4">
+          <h4 className="text-sm font-medium">Report priority</h4>
+          <ReportPriority request={request} onChanged={onPriorityChanged} />
+        </div>
+      )}
       <p className="text-sm text-muted-foreground">
         {request.technicianName
           ? `Technician: ${request.technicianName}`

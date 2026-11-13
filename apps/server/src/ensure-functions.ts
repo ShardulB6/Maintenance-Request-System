@@ -114,7 +114,16 @@ export function ensureCanMessageRequest<T extends Request>(
   return viewable;
 }
 
-// Editing covers request details; assignment and status changes use separate guards.
+// Priority changes are restricted to administrators and the assigned technician.
+export function ensureCanChangeRequestPriority<T extends Request>(
+  user: UserWithRole,
+  request: T,
+): ViewableRequest<T> {
+  ensureRole(user, ["admin", "technician"]);
+  return ensureCanViewRequest(user, request);
+}
+
+// Editing covers request details; assignment, priority and status use separate guards.
 export function ensureCanEditRequest<T extends Request>(
   user: UserWithRole,
   request: T,

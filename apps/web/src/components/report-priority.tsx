@@ -1,0 +1,67 @@
+import { Button } from "@Maintenance-Request-System/ui/components/button";
+import { useState, type FormEvent } from "react";
+import { toast } from "sonner";
+
+import {
+  changeRequestPriority,
+  priorities,
+  type MaintenancePriorityUpdate,
+  type MaintenanceRequest,
+  type RequestPriority,
+} from "@/lib/maintenance-requests";
+
+export function ReportPriority({
+  request,
+  onChanged,
+}: {
+  request: MaintenanceRequest;
+  onChanged: (update: MaintenancePriorityUpdate) => void;
+}) {
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+
+  async function save(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const value = String(new FormData(event.currentTarget).get("priority"));
+    setBusy(true);
+    setError("");
+    try {
+      onChanged(await changeRequestPriority(request.id, value ? (value as RequestPriority) : null));
+      toast.success(value ? "Report priority updated." : "Report priority cleared.");
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "Unable to update priority. Try again.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <form onSubmit={save} className="flex min-w-40 flex-wrap items-center gap-2">
+      <label className="block w-full text-sm font-medium">
+        <span className="sr-only">Priority for {request.title}</span>
+        <select
+          key={request.priority ?? "none"}
+          name="priority"
+          defaultValue={request.priority ?? ""}
+          disabled={busy}
+          className="h-8 w-full max-w-60 border bg-background px-2 text-xs"
+        >
+          <option value="">No priority</option>
+          {priorities.map((priority) => (
+            <option key={priority} value={priority}>
+              {priority[0].toUpperCase() + priority.slice(1)}
+            </option>
+          ))}
+        </select>
+      </label>
+      <Button type="submit" size="sm" variant="outline" disabled={busy}>
+        {busy ? "Saving…" : "Save priority"}
+      </Button>
+      {error && (
+        <p role="alert" className="w-full text-sm text-destructive">
+          {error}
+        </p>
+      )}
+    </form>
+  );
+}

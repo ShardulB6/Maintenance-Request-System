@@ -16,10 +16,12 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import type {
   MaintenanceAssignment,
   MaintenanceRequest,
+  MaintenancePriorityUpdate,
   Technician,
 } from "@/lib/maintenance-requests";
 
 import { ReportAssignment } from "./report-assignment";
+import { ReportPriority } from "./report-priority";
 
 export const statusLabels = {
   open: "Open",
@@ -36,12 +38,14 @@ export function ReportDashboard({
   requests,
   technicians,
   onAssigned,
+  onPriorityChanged,
   renderDetails,
 }: {
   role: "admin" | "technician";
   requests: MaintenanceRequest[];
   technicians: Technician[];
   onAssigned: (assignment: MaintenanceAssignment) => void;
+  onPriorityChanged: (update: MaintenancePriorityUpdate) => void;
   renderDetails: (request: MaintenanceRequest) => ReactNode;
 }) {
   const [selectedId, setSelectedId] = useState<string | null>(null);
@@ -49,6 +53,7 @@ export function ReportDashboard({
   const [status, setStatus] = useState("all");
   const [priority, setPriority] = useState("all");
   const [assignee, setAssignee] = useState("all");
+  const [view, setView] = useState<"all" | "awaiting_priority">("all");
   const detailHeading = useRef<HTMLHeadingElement>(null);
   const overviewHeading = useRef<HTMLHeadingElement>(null);
   const previousSelection = useRef<string | null>(null);
@@ -59,6 +64,7 @@ export function ReportDashboard({
   const unassigned = requests.filter((item) => active(item) && !item.assignedToId).length;
   const inProgress = requests.filter((item) => item.status === "in_progress").length;
   const resolved = requests.filter((item) => item.status === "resolved").length;
+  const awaitingPriority = requests.filter((item) => item.priority === null).length;
   const highPriority = requests.filter(
     (item) => active(item) && (item.priority === "high" || item.priority === "urgent"),
   ).length;
@@ -79,8 +85,10 @@ export function ReportDashboard({
   const query = search.trim().toLowerCase();
   const filtered = requests.filter(
     (item) =>
+      (view === "all" || item.priority === null) &&
       (status === "all" || item.status === status) &&
-      (priority === "all" || item.priority === priority) &&
+      (priority === "all" ||
+        (priority === "none" ? item.priority === null : item.priority === priority)) &&
       (assignee === "all" ||
         (assignee === "unassigned" ? !item.assignedToId : item.assignedToId === assignee)) &&
       (!query ||
@@ -96,7 +104,8 @@ export function ReportDashboard({
   if (role === "technician") {
     filtered.sort(
       (a, b) =>
-        priorityOrder[a.priority] - priorityOrder[b.priority] ||
+        (a.priority === null ? 4 : priorityOrder[a.priority]) -
+          (b.priority === null ? 4 : priorityOrder[b.priority]) ||
         new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime() ||
         a.id.localeCompare(b.id),
     );
@@ -126,6 +135,37 @@ export function ReportDashboard({
 
   return (
     <div className="space-y-8">
+      <div className="space-y-3">
+        <div className="flex flex-wrap gap-2" role="group" aria-label="Report dashboard view">
+          <Button
+            variant={view === "all" ? "default" : "outline"}
+            aria-pressed={view === "all"}
+            onClick={() => {
+              setView("all");
+              clearFilters();
+            }}
+          >
+            All reports ({requests.length})
+          </Button>
+          <Button
+            variant={view === "awaiting_priority" ? "default" : "outline"}
+            aria-pressed={view === "awaiting_priority"}
+            onClick={() => {
+              setView("awaiting_priority");
+              clearFilters();
+            }}
+          >
+            Awaiting priority ({awaitingPriority})
+          </Button>
+        </div>
+        {view === "awaiting_priority" && (
+          <p className="text-sm text-muted-foreground">
+            {isAdmin
+              ? "Reports without a priority. Review each report and save its priority below."
+              : "Your assigned reports without a priority. Review each report and save its priority below."}
+          </p>
+        )}
+      </div>
       <dl className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         {[
           { label: "Total reports", count: requests.length, icon: ClipboardList },
@@ -210,7 +250,11 @@ export function ReportDashboard({
         aria-labelledby="report-list-heading"
       >
         <h3 id="report-list-heading" ref={overviewHeading} tabIndex={-1} className="sr-only">
-          {isAdmin ? "All maintenance reports" : "Your assigned reports"}
+          {view === "awaiting_priority"
+            ? "Reports awaiting priority"
+            : isAdmin
+              ? "All maintenance reports"
+              : "Your assigned reports"}
         </h3>
         <div className="flex flex-wrap items-center justify-between gap-4 border-b p-4">
           <div className="flex flex-wrap gap-2" aria-label="Filter by report status">
@@ -259,19 +303,22 @@ export function ReportDashboard({
                 </option>
               ))}
             </select>
-            <select
-              aria-label="Filter by priority"
-              value={priority}
-              onChange={(event) => setPriority(event.target.value)}
-              className="h-8 border bg-background px-2 text-xs"
-            >
-              <option value="all">All priorities</option>
-              {["urgent", "high", "normal", "low"].map((value) => (
-                <option key={value} value={value}>
-                  {value[0].toUpperCase() + value.slice(1)}
-                </option>
-              ))}
-            </select>
+            {view === "all" && (
+              <select
+                aria-label="Filter by priority"
+                value={priority}
+                onChange={(event) => setPriority(event.target.value)}
+                className="h-8 border bg-background px-2 text-xs"
+              >
+                <option value="all">All priorities</option>
+                <option value="none">No priority</option>
+                {["urgent", "high", "normal", "low"].map((value) => (
+                  <option key={value} value={value}>
+                    {value[0].toUpperCase() + value.slice(1)}
+                  </option>
+                ))}
+              </select>
+            )}
             {hasFilters && (
               <Button size="sm" variant="ghost" onClick={clearFilters}>
                 Clear filters
@@ -333,8 +380,11 @@ export function ReportDashboard({
                       <span
                         className={`inline-flex rounded-full px-3 py-1 text-xs font-medium capitalize ${request.priority === "urgent" || request.priority === "high" ? "bg-destructive/10 text-destructive" : "bg-muted"}`}
                       >
-                        {request.priority}
+                        {request.priority ?? "Awaiting priority"}
                       </span>
+                      <div className="mt-2">
+                        <ReportPriority request={request} onChanged={onPriorityChanged} />
+                      </div>
                     </td>
                     {isAdmin && (
                       <td className="p-4">
@@ -383,16 +433,20 @@ export function ReportDashboard({
             <h3 className="font-medium">
               {hasFilters
                 ? "No matching reports"
-                : isAdmin
-                  ? "No reports yet"
-                  : "No assigned reports yet"}
+                : view === "awaiting_priority"
+                  ? "No reports awaiting priority"
+                  : isAdmin
+                    ? "No reports yet"
+                    : "No assigned reports yet"}
             </h3>
             <p className="text-sm text-muted-foreground">
               {hasFilters
                 ? "Try a different search or report filter."
-                : isAdmin
-                  ? "New resident reports will appear here automatically."
-                  : "Reports will appear here when an administrator assigns them to you."}
+                : view === "awaiting_priority"
+                  ? "Reports without a priority will appear here."
+                  : isAdmin
+                    ? "New resident reports will appear here automatically."
+                    : "Reports will appear here when an administrator assigns them to you."}
             </p>
             {hasFilters && (
               <Button size="sm" variant="outline" onClick={clearFilters}>

@@ -25,7 +25,7 @@ export const maintenanceRequest = sqliteTable(
     description: text("description").notNull(),
     location: text("location").notNull(),
     category: text("category", { enum: maintenanceRequestCategories }).notNull(),
-    priority: text("priority", { enum: maintenanceRequestPriorities }).notNull().default("normal"),
+    priority: text("priority", { enum: maintenanceRequestPriorities }),
     status: text("status", { enum: maintenanceRequestStatuses }).notNull().default("open"),
     requesterId: text("requester_id")
       .notNull()
