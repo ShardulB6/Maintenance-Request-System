@@ -377,14 +377,7 @@ export function ReportDashboard({
                       </span>
                     </td>
                     <td className="p-4">
-                      <span
-                        className={`inline-flex rounded-full px-3 py-1 text-xs font-medium capitalize ${request.priority === "urgent" || request.priority === "high" ? "bg-destructive/10 text-destructive" : "bg-muted"}`}
-                      >
-                        {request.priority ?? "Awaiting priority"}
-                      </span>
-                      <div className="mt-2">
-                        <ReportPriority request={request} onChanged={onPriorityChanged} />
-                      </div>
+                      <ReportPriority request={request} onChanged={onPriorityChanged} />
                     </td>
                     {isAdmin && (
                       <td className="p-4">
