@@ -10,7 +10,7 @@ import {
 import { SidebarMenuButton, useSidebar } from "@Maintenance-Request-System/ui/components/sidebar";
 import { Skeleton } from "@Maintenance-Request-System/ui/components/skeleton";
 import { Link, useNavigate } from "@tanstack/react-router";
-import { ChevronsUpDown, LogIn, UserRound } from "lucide-react";
+import { LogIn, UserRound } from "lucide-react";
 
 import { authClient } from "@/lib/auth-client";
 
@@ -50,7 +50,6 @@ export default function UserMenu() {
       >
         <UserRound />
         <span className="flex-1 truncate">{session.user.name}</span>
-        <ChevronsUpDown className="ml-auto group-data-[collapsible=icon]:hidden" />
       </DropdownMenuTrigger>
       <DropdownMenuContent
         side={isMobile ? "top" : "right"}
