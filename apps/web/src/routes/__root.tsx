@@ -1,4 +1,6 @@
+import { SidebarProvider, SidebarTrigger } from "@Maintenance-Request-System/ui/components/sidebar";
 import { Toaster } from "@Maintenance-Request-System/ui/components/sonner";
+import { TooltipProvider } from "@Maintenance-Request-System/ui/components/tooltip";
 import {
   HeadContent,
   Outlet,
@@ -6,7 +8,7 @@ import {
   useRouterState,
 } from "@tanstack/react-router";
 
-import Sidebar from "@/components/sidebar";
+import AppSidebar from "@/components/sidebar";
 import { ThemeProvider } from "@/components/theme-provider";
 
 import "../index.css";
@@ -51,12 +53,24 @@ function RootComponent() {
         disableTransitionOnChange
         storageKey="vite-ui-theme"
       >
-        <div className="flex min-h-dvh">
-          {showSidebar && <Sidebar />}
-          <div className="min-w-0 flex-1">
-            <Outlet />
-          </div>
-        </div>
+        <TooltipProvider>
+          {showSidebar ? (
+            <SidebarProvider className="min-h-dvh">
+              <AppSidebar />
+              <div className="flex min-w-0 flex-1 flex-col">
+                <header className="flex h-12 shrink-0 items-center gap-3 border-b px-4">
+                  <SidebarTrigger />
+                  <span className="text-sm font-medium">Maintenance Request System</span>
+                </header>
+                <Outlet />
+              </div>
+            </SidebarProvider>
+          ) : (
+            <div className="min-h-dvh min-w-0">
+              <Outlet />
+            </div>
+          )}
+        </TooltipProvider>
         <Toaster richColors />
       </ThemeProvider>
     </>

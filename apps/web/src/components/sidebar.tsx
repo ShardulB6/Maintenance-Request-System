@@ -1,4 +1,19 @@
-import { Link } from "@tanstack/react-router";
+import {
+  Sidebar,
+  SidebarContent,
+  SidebarFooter,
+  SidebarGroup,
+  SidebarGroupContent,
+  SidebarGroupLabel,
+  SidebarHeader,
+  SidebarMenu,
+  SidebarMenuButton,
+  SidebarMenuItem,
+  SidebarRail,
+  SidebarSeparator,
+  useSidebar,
+} from "@Maintenance-Request-System/ui/components/sidebar";
+import { Link, useRouterState } from "@tanstack/react-router";
 import { ClipboardList, House, ShieldCheck, Wrench } from "lucide-react";
 
 import { authClient } from "@/lib/auth-client";
@@ -6,8 +21,10 @@ import { authClient } from "@/lib/auth-client";
 import { ModeToggle } from "./mode-toggle";
 import UserMenu from "./user-menu";
 
-export default function Sidebar() {
+export default function AppSidebar() {
   const { data: session } = authClient.useSession();
+  const pathname = useRouterState({ select: (state) => state.location.pathname });
+  const { setOpenMobile } = useSidebar();
   const links = [
     { to: "/", label: "Home", icon: House },
     { to: "/dashboard", label: "Dashboard", icon: ClipboardList },
@@ -17,47 +34,66 @@ export default function Sidebar() {
   ] as const;
 
   return (
-    <aside className="sticky top-0 flex h-dvh w-16 shrink-0 flex-col border-r border-sidebar-border bg-sidebar text-sidebar-foreground md:w-64">
-      <Link
-        to="/"
-        aria-label="Maintenance home"
-        title="Maintenance home"
-        className="flex min-h-24 shrink-0 items-center justify-center gap-3 border-b border-sidebar-border px-2 focus-visible:outline-2 focus-visible:outline-sidebar-ring md:justify-start md:px-5"
-      >
-        <Wrench size={24} className="shrink-0" />
-        <span className="hidden min-w-0 md:block">
-          <span className="block text-sm font-semibold">Maintenance</span>
-          <span className="block text-xs text-muted-foreground">Request System</span>
-        </span>
-      </Link>
-      <nav
-        aria-label="Main navigation"
-        className="flex-1 space-y-1 overflow-y-auto px-2 py-5 md:px-3"
-      >
-        {links.map(({ to, label, icon: Icon }) => (
-          <Link
-            key={to}
-            to={to}
-            title={label}
-            activeOptions={{ exact: true }}
-            activeProps={{ className: "bg-sidebar-accent text-sidebar-accent-foreground" }}
-            className="flex min-h-11 items-center justify-center gap-3 rounded-lg px-2 text-sm font-medium text-muted-foreground transition-colors hover:bg-sidebar-accent hover:text-sidebar-accent-foreground focus-visible:outline-2 focus-visible:outline-sidebar-ring md:justify-start md:px-3"
-          >
-            <Icon size={19} className="shrink-0" />
-            <span className="sr-only md:not-sr-only">{label}</span>
-          </Link>
-        ))}
-      </nav>
-      <div className="shrink-0 space-y-3 border-t border-sidebar-border px-2 py-4 md:px-4">
-        <div className="flex items-center justify-center gap-3 md:justify-between">
-          <span className="hidden text-sm text-muted-foreground md:block">Appearance</span>
-          <ModeToggle />
-        </div>
-        {/* Keep the menu's focus guards inside a stable spacing container. */}
-        <div>
-          <UserMenu />
-        </div>
-      </div>
-    </aside>
+    <Sidebar collapsible="icon">
+      <SidebarHeader>
+        <SidebarMenu>
+          <SidebarMenuItem>
+            <SidebarMenuButton
+              size="lg"
+              tooltip="Maintenance home"
+              aria-label="Maintenance home"
+              render={<Link to="/" />}
+              onClick={() => setOpenMobile(false)}
+            >
+              <span className="flex size-8 shrink-0 items-center justify-center bg-sidebar-primary text-sidebar-primary-foreground">
+                <Wrench className="size-4" />
+              </span>
+              <span className="grid flex-1 text-left leading-tight group-data-[collapsible=icon]:hidden">
+                <span className="truncate text-sm font-semibold">Maintenance</span>
+                <span className="truncate text-xs text-muted-foreground">Request System</span>
+              </span>
+            </SidebarMenuButton>
+          </SidebarMenuItem>
+        </SidebarMenu>
+      </SidebarHeader>
+      <SidebarSeparator />
+      <SidebarContent>
+        <SidebarGroup>
+          <SidebarGroupLabel>Workspace</SidebarGroupLabel>
+          <SidebarGroupContent>
+            <nav aria-label="Main navigation">
+              <SidebarMenu>
+                {links.map(({ to, label, icon: Icon }) => (
+                  <SidebarMenuItem key={to}>
+                    <SidebarMenuButton
+                      render={<Link to={to} activeOptions={{ exact: true }} />}
+                      isActive={pathname === to}
+                      tooltip={label}
+                      aria-label={label}
+                      onClick={() => setOpenMobile(false)}
+                    >
+                      <Icon />
+                      <span>{label}</span>
+                    </SidebarMenuButton>
+                  </SidebarMenuItem>
+                ))}
+              </SidebarMenu>
+            </nav>
+          </SidebarGroupContent>
+        </SidebarGroup>
+      </SidebarContent>
+      <SidebarSeparator />
+      <SidebarFooter>
+        <SidebarMenu>
+          <SidebarMenuItem>
+            <ModeToggle />
+          </SidebarMenuItem>
+          <SidebarMenuItem>
+            <UserMenu />
+          </SidebarMenuItem>
+        </SidebarMenu>
+      </SidebarFooter>
+      <SidebarRail />
+    </Sidebar>
   );
 }

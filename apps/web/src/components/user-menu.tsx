@@ -1,4 +1,3 @@
-import { Button } from "@Maintenance-Request-System/ui/components/button";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -8,14 +7,16 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@Maintenance-Request-System/ui/components/dropdown-menu";
+import { SidebarMenuButton, useSidebar } from "@Maintenance-Request-System/ui/components/sidebar";
 import { Skeleton } from "@Maintenance-Request-System/ui/components/skeleton";
 import { Link, useNavigate } from "@tanstack/react-router";
-import { LogIn, UserRound } from "lucide-react";
+import { ChevronsUpDown, LogIn, UserRound } from "lucide-react";
 
 import { authClient } from "@/lib/auth-client";
 
 export default function UserMenu() {
   const navigate = useNavigate();
+  const { isMobile, setOpenMobile } = useSidebar();
   const { data: session, isPending } = authClient.useSession();
 
   if (isPending) {
@@ -24,14 +25,15 @@ export default function UserMenu() {
 
   if (!session) {
     return (
-      <Link
-        to="/login"
-        title="Sign in"
-        className="flex min-h-9 items-center justify-center gap-2 rounded-lg border px-2 text-sm font-medium hover:bg-sidebar-accent focus-visible:outline-2 focus-visible:outline-sidebar-ring md:justify-start md:px-3"
+      <SidebarMenuButton
+        render={<Link to="/login" />}
+        tooltip="Sign in"
+        aria-label="Sign in"
+        onClick={() => setOpenMobile(false)}
       >
-        <LogIn size={16} className="shrink-0" />
-        <span className="sr-only md:not-sr-only">Sign In</span>
-      </Link>
+        <LogIn />
+        <span>Sign In</span>
+      </SidebarMenuButton>
     );
   }
 
@@ -40,17 +42,18 @@ export default function UserMenu() {
       <DropdownMenuTrigger
         title={session.user.name}
         render={
-          <Button
-            variant="outline"
-            className="w-full justify-center overflow-hidden md:justify-start"
+          <SidebarMenuButton
+            tooltip={session.user.name}
+            aria-label={`Account menu for ${session.user.name}`}
           />
         }
       >
-        <UserRound size={16} />
-        <span className="sr-only md:not-sr-only md:truncate">{session.user.name}</span>
+        <UserRound />
+        <span className="flex-1 truncate">{session.user.name}</span>
+        <ChevronsUpDown className="ml-auto group-data-[collapsible=icon]:hidden" />
       </DropdownMenuTrigger>
       <DropdownMenuContent
-        side="right"
+        side={isMobile ? "top" : "right"}
         align="end"
         className="w-60 max-w-[calc(100vw-2rem)] bg-card"
       >
@@ -64,6 +67,7 @@ export default function UserMenu() {
               authClient.signOut({
                 fetchOptions: {
                   onSuccess: () => {
+                    setOpenMobile(false);
                     navigate({
                       to: "/login",
                       replace: true,

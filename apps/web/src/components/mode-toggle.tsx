@@ -1,10 +1,10 @@
-import { Button } from "@Maintenance-Request-System/ui/components/button";
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@Maintenance-Request-System/ui/components/dropdown-menu";
+import { SidebarMenuButton } from "@Maintenance-Request-System/ui/components/sidebar";
 import { Moon, Sun } from "lucide-react";
 
 import { useTheme } from "@/components/theme-provider";
@@ -14,10 +14,12 @@ export function ModeToggle() {
 
   return (
     <DropdownMenu>
-      <DropdownMenuTrigger render={<Button variant="outline" size="icon" />}>
-        <Sun className="h-[1.2rem] w-[1.2rem] scale-100 rotate-0 transition-all dark:scale-0 dark:-rotate-90" />
-        <Moon className="absolute h-[1.2rem] w-[1.2rem] scale-0 rotate-90 transition-all dark:scale-100 dark:rotate-0" />
-        <span className="sr-only">Toggle theme</span>
+      <DropdownMenuTrigger
+        render={<SidebarMenuButton tooltip="Appearance" aria-label="Toggle theme" />}
+      >
+        <Sun className="dark:hidden" />
+        <Moon className="hidden dark:block" />
+        <span>Appearance</span>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end">
         <DropdownMenuItem onClick={() => setTheme("light")}>Light</DropdownMenuItem>
