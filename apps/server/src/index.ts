@@ -21,6 +21,7 @@ app.use(
 );
 
 app.on(["POST", "GET"], "/api/auth/*", async (c) => (await createAuth()).handler(c.req.raw));
+app.get("/api/health", (c) => c.text("OK"));
 app.route(
   "/api/requests",
   createMaintenanceRequestRoutes({ getDb, createAuth, origin: ENV.CORS_ORIGIN }),

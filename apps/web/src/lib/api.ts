@@ -1,4 +1,4 @@
-import { ENV } from "../env";
+import { ENV } from "../env.public";
 
 export async function request<T>(path: string, options?: RequestInit): Promise<T> {
   const response = await fetch(`${ENV.VITE_SERVER_URL}/api${path}`, {

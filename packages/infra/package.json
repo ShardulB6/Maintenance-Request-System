@@ -5,7 +5,8 @@
   "scripts": {
     "check-types": "tsc --noEmit",
     "dev:alchemy": "alchemy dev",
-    "deploy": "alchemy deploy",
+    "deploy": "node deploy.mjs deploy",
+    "deploy:plan": "node deploy.mjs plan",
     "destroy": "alchemy destroy"
   },
   "dependencies": {

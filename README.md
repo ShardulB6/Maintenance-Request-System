@@ -238,25 +238,29 @@ Run standalone Node/Bun tools that use Varlock from the owning app directory so 
 
 ## Deployment
 
-### Alchemy
+The React website and Hono API deploy together as one Cloudflare Worker, backed by D1. The production deployment uses a `workers.dev` address. Website routes such as `/login` and `/dashboard` serve the React app; `/api/*` always reaches the API. `/api/health` returns `OK`.
 
-- Target: server on Cloudflare
-- Configure provider accounts: `cd packages/infra && pnpm exec alchemy profile edit`
-- Dev: pnpm run dev
-- Deploy: pnpm run deploy
-- Destroy: pnpm run destroy
+### Sign in and deploy
 
-`alchemy profile edit` stores the selected Axiom, Cloudflare, Neon, PlanetScale, and/or Prisma provider profiles under `~/.alchemy`; no provider-specific setup command is required by this scaffold.
-
-Deploys are staged and default to a personal `dev_<username>` stage. For production, run the deploy with an explicit stage from `packages/infra`:
+Keep the root `.env` configured as described above, including a stable `BETTER_AUTH_SECRET` of at least 32 characters. Sign in to Cloudflare, preview the changes, then deploy from the project root:
 
 ```bash
-cd packages/infra && pnpm exec alchemy deploy --stage production
+pnpm --filter server exec wrangler login
+pnpm run deploy:plan
+pnpm run deploy
 ```
 
-### Production origins
+Both deployment commands explicitly select Alchemy's `production` stage. The launcher reuses Wrangler's login without writing its token into the repository. If the login expires, run the login command again. If you have multiple Cloudflare accounts, set `CLOUDFLARE_ACCOUNT_ID` in your shell to select the account containing the database. CI can supply `CLOUDFLARE_ACCOUNT_ID`, `CLOUDFLARE_API_TOKEN`, and `BETTER_AUTH_SECRET` as environment secrets instead of using browser login.
 
-- Required after the first deploy: set `CORS_ORIGIN` in the root `.env` to the exact deployed web origin, such as `https://app.example.com`, then deploy the server again.
+Alchemy builds the website and API, uploads the static assets, binds D1, and applies pending SQL migrations. It finds the `maintenance-request-system` database by name, creating it if missing. Review the plan against the intended account before deploying; local development records remain in the separate local database.
+
+The deployment prints `website` and `server` outputs pointing to the same public URL. Alchemy sets `VITE_SERVER_URL`, `BETTER_AUTH_URL`, and `CORS_ORIGIN` to that URL automatically. The localhost URLs in your root `.env` can stay as they are for local development.
+
+### Verify and provision the first administrator
+
+Open the printed website URL and check `/api/health`. Register through `/admin-login`. If the production database has no administrator yet, use **Cloudflare Dashboard → D1 → maintenance-request-system → Console** to run the [first-admin SQL](#3-create-the-first-local-admin) with your registered email. Sign out and sign back in, then approve other staff accounts through `/admin/accounts`.
+
+Local accounts and passwords are not copied into production. Keep the deployed `BETTER_AUTH_SECRET` stable across deployments.
 
 ## Git Hooks and Formatting
 

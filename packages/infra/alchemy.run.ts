@@ -5,25 +5,28 @@ import * as Effect from "effect/Effect";
 import "varlock/auto-load";
 
 export const db = Cloudflare.D1.Database("database", {
-  // Alchemy discovers the existing remote database by its exact name.
-  // Expected remote ID: 7fa20d05-aadc-4510-b3cd-dcef5b790359.
+  // Reuse a matching remote database, or create it on the first deployment.
   name: "maintenance-request-system",
   migrations: "../../packages/db/src/migrations",
 });
 
-export const server = Cloudflare.Worker("server", {
-  main: "../../apps/server/src/index.ts",
+export const server = Cloudflare.Website.Vite("server", {
+  rootDir: "../../apps/web",
+  main: "../server/src/index.ts",
+  assets: {
+    notFoundHandling: "single-page-application",
+    runWorkerFirst: ["/api", "/api/*"],
+  },
   compatibility: {
+    date: "2026-11-16",
     flags: ["nodejs_compat"],
   },
   env: {
     DB: db,
-    CORS_ORIGIN: Config.String("CORS_ORIGIN"),
+    CORS_ORIGIN: Cloudflare.Worker.URL,
     BETTER_AUTH_SECRET: Config.Redacted("BETTER_AUTH_SECRET"),
     BETTER_AUTH_URL: Cloudflare.Worker.URL,
-  },
-  dev: {
-    port: 3000,
+    VITE_SERVER_URL: Cloudflare.Worker.URL,
   },
 });
 
@@ -39,6 +42,7 @@ export default Alchemy.Stack(
     const serverWorker = yield* server;
 
     return {
+      website: serverWorker.url,
       server: serverWorker.url,
     };
   }),
