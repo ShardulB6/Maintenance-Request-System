@@ -28,8 +28,4 @@ app.route(
 );
 app.route("/api", createAccountRoutes({ getDb, createAuth, origin: ENV.CORS_ORIGIN }));
 
-app.get("/", (c) => {
-  return c.text("OK");
-});
-
 export default app;

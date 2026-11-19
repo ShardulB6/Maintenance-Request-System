@@ -100,7 +100,7 @@ Wait until the terminal shows the frontend URL and Wrangler's `Ready on http://l
 | ------------------------------- | -------------------------------------------------------------------------------------------- |
 | Website                         | [http://localhost:3001](http://localhost:3001)                                               |
 | Admin registration/sign-in      | [http://localhost:3001/admin-login](http://localhost:3001/admin-login)                       |
-| API health check (returns `OK`) | [http://localhost:3000](http://localhost:3000)                                               |
+| API health check (returns `OK`) | [http://localhost:3000/api/health](http://localhost:3000/api/health)                         |
 | Local database viewer           | [http://localhost:3000/cdn-cgi/local/explorer](http://localhost:3000/cdn-cgi/local/explorer) |
 
 Use **`pnpm run dev`** exactly. `pnpm dev run` forwards an extra `run` argument to Vite, which makes it serve the wrong folder and can cause a 404 on port 5173.

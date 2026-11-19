@@ -133,7 +133,7 @@ try {
     WRANGLER_SEND_METRICS: "false",
   };
   start(process.execPath, ["apps/server/dev.mjs"], { env: environment });
-  await waitFor("http://127.0.0.1:3100/");
+  await waitFor("http://127.0.0.1:3100/api/health");
   start(process.platform === "win32" ? "pnpm.cmd" : "pnpm", ["--filter", "web", "run", "dev"], {
     env: environment,
   });
