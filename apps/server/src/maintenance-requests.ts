@@ -1,5 +1,3 @@
-import type { createAuth } from "@Maintenance-Request-System/auth";
-import type { Database } from "@Maintenance-Request-System/db";
 import { user } from "@Maintenance-Request-System/db/schema/auth";
 import {
   maintenanceRequest,
@@ -7,10 +5,9 @@ import {
 } from "@Maintenance-Request-System/db/schema/maintenance-request";
 import { asc, desc, eq, getTableColumns, inArray } from "drizzle-orm";
 import { alias } from "drizzle-orm/sqlite-core";
-import { Hono } from "hono";
-import { HTTPException } from "hono/http-exception";
 
 import { assignMaintenanceRequest, listAssignableTechnicians } from "./administrator-functions";
+import { createAuthenticatedRoutes, type Dependencies } from "./authenticated-routes";
 import {
   deleteResolvedMaintenanceRequest,
   resolveMaintenanceRequest,
@@ -19,37 +16,10 @@ import { createMaintenanceRequest } from "./user-functions";
 import { respondToMaintenanceRequest } from "./report-messages";
 import { changeMaintenanceRequestPriority } from "./report-priority";
 
-type Dependencies = {
-  getDb: () => Database;
-  createAuth: (database: Database) => Promise<ReturnType<typeof createAuth>>;
-  origin: string;
-};
-
 export function createMaintenanceRequestRoutes(dependencies: Dependencies) {
-  const app = new Hono<{
-    Variables: { database: Database; currentUser: typeof user.$inferSelect };
-  }>();
-
-  app.use("*", async (c, next) => {
-    c.header("Cache-Control", "no-store");
-    if (
-      (c.req.method === "POST" || c.req.method === "DELETE") &&
-      c.req.header("Origin") !== dependencies.origin
-    ) {
-      throw new HTTPException(403, { message: "Invalid request origin" });
-    }
-    const database = dependencies.getDb();
-    const auth = await dependencies.createAuth(database);
-    const session = await auth.api.getSession({ headers: c.req.raw.headers });
-    if (!session) throw new HTTPException(401, { message: "Please sign in to continue" });
-    const [currentUser] = await database.select().from(user).where(eq(user.id, session.user.id));
-    if (!currentUser) throw new HTTPException(401, { message: "Account not found" });
-    if (currentUser.role === "user" && currentUser.requestedRole) {
-      throw new HTTPException(403, { message: "This account does not have request access" });
-    }
-    c.set("database", database);
-    c.set("currentUser", currentUser);
-    await next();
+  const app = createAuthenticatedRoutes(dependencies, {
+    errorLogMessage: "Maintenance request failed",
+    blockPendingStaff: true,
   });
 
   app.get("/", async (c) => {
@@ -164,10 +134,5 @@ export function createMaintenanceRequestRoutes(dependencies: Dependencies) {
     return c.json({ request });
   });
 
-  app.onError((error, c) => {
-    if (error instanceof HTTPException) return c.json({ message: error.message }, error.status);
-    console.error("Maintenance request failed", error);
-    return c.json({ message: "Unable to process the request. Please try again." }, 500);
-  });
   return app;
 }
