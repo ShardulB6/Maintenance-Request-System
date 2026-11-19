@@ -2,18 +2,14 @@ import type { Database } from "@Maintenance-Request-System/db";
 import type { user } from "@Maintenance-Request-System/db/schema/auth";
 import {
   maintenanceRequest,
-  maintenanceRequestIdSchema,
   maintenanceRequestPriorities,
 } from "@Maintenance-Request-System/db/schema/maintenance-request";
 import { and, eq, isNull } from "drizzle-orm";
 import { HTTPException } from "hono/http-exception";
 import { z } from "zod";
 
-import {
-  ensureCanChangeRequestPriority,
-  ensureRequestExists,
-  ensureRole,
-} from "./ensure-functions";
+import { ensureCanChangeRequestPriority } from "./ensure-functions";
+import { loadRequest } from "./load-request";
 
 const prioritySchema = z
   .object({ priority: z.enum(maintenanceRequestPriorities).nullable() })
@@ -25,18 +21,13 @@ export async function changeMaintenanceRequestPriority(
   requestId: string,
   input: unknown,
 ) {
-  ensureRole(actor, ["admin", "technician"]);
   const parsed = prioritySchema.safeParse(input);
   if (!parsed.success)
     throw new HTTPException(400, {
       message: "Choose low, normal, high, urgent, or no priority.",
     });
-  const id = maintenanceRequestIdSchema.parse(requestId);
-  const [request] = await database
-    .select()
-    .from(maintenanceRequest)
-    .where(eq(maintenanceRequest.id, id));
-  const existing = ensureRequestExists(request);
+  const existing = await loadRequest(database, requestId);
+  const id = existing.id;
   ensureCanChangeRequestPriority(actor, existing);
 
   const [updated] = await database

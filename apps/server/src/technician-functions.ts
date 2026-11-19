@@ -1,14 +1,12 @@
 import type { Database } from "@Maintenance-Request-System/db";
 import type { user } from "@Maintenance-Request-System/db/schema/auth";
-import {
-  maintenanceRequest,
-  maintenanceRequestIdSchema,
-} from "@Maintenance-Request-System/db/schema/maintenance-request";
+import { maintenanceRequest } from "@Maintenance-Request-System/db/schema/maintenance-request";
 import { and, eq } from "drizzle-orm";
 import { HTTPException } from "hono/http-exception";
 import { z } from "zod";
 
-import { ensureCanChangeRequestStatus, ensureRequestExists, ensureRole } from "./ensure-functions";
+import { ensureCanChangeRequestStatus, ensureRole } from "./ensure-functions";
+import { loadRequest } from "./load-request";
 
 const resolutionSchema = z
   .object({ resolutionNotes: z.string().trim().max(5000).optional() })
@@ -20,12 +18,8 @@ export async function deleteResolvedMaintenanceRequest(
   requestId: string,
 ) {
   const currentUser = ensureRole(actor, ["technician"]);
-  const id = maintenanceRequestIdSchema.parse(requestId);
-  const [request] = await database
-    .select()
-    .from(maintenanceRequest)
-    .where(eq(maintenanceRequest.id, id));
-  const existing = ensureRequestExists(request);
+  const existing = await loadRequest(database, requestId);
+  const id = existing.id;
   if (existing.assignedToId !== currentUser.id)
     throw new HTTPException(403, {
       message: "You can only delete requests assigned to you.",
@@ -63,12 +57,9 @@ export async function resolveMaintenanceRequest(
     throw new HTTPException(400, {
       message: "Resolution notes must be no longer than 5000 characters.",
     });
-  const id = maintenanceRequestIdSchema.parse(requestId);
-  const [request] = await database
-    .select()
-    .from(maintenanceRequest)
-    .where(eq(maintenanceRequest.id, id));
-  ensureCanChangeRequestStatus(currentUser, ensureRequestExists(request), "resolved");
+  const existing = await loadRequest(database, requestId);
+  const id = existing.id;
+  ensureCanChangeRequestStatus(currentUser, existing, "resolved");
 
   const now = new Date();
   // Recheck assignment and status in the update to protect against stale pages.

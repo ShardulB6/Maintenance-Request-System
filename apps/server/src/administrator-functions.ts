@@ -1,19 +1,12 @@
 import type { Database } from "@Maintenance-Request-System/db";
 import { user } from "@Maintenance-Request-System/db/schema/auth";
-import {
-  maintenanceRequest,
-  maintenanceRequestIdSchema,
-} from "@Maintenance-Request-System/db/schema/maintenance-request";
+import { maintenanceRequest } from "@Maintenance-Request-System/db/schema/maintenance-request";
 import { and, asc, eq, inArray, isNull, sql } from "drizzle-orm";
 import { HTTPException } from "hono/http-exception";
 import { z } from "zod";
 
-import {
-  ensureAssigneeIsTechnician,
-  ensureCanAssignRequest,
-  ensureRequestExists,
-  ensureRole,
-} from "./ensure-functions";
+import { ensureAssigneeIsTechnician, ensureCanAssignRequest, ensureRole } from "./ensure-functions";
+import { loadRequest } from "./load-request";
 
 export async function listAssignableTechnicians(
   database: Database,
@@ -41,12 +34,8 @@ export async function assignMaintenanceRequest(
     .safeParse(input);
   if (!parsed.success)
     throw new HTTPException(400, { message: "Choose a technician to assign this request." });
-  const id = maintenanceRequestIdSchema.parse(requestId);
-  const [request] = await database
-    .select()
-    .from(maintenanceRequest)
-    .where(eq(maintenanceRequest.id, id));
-  const existing = ensureRequestExists(request);
+  const existing = await loadRequest(database, requestId);
+  const id = existing.id;
   if (existing.status !== "open" && existing.status !== "in_progress")
     throw new HTTPException(409, { message: "Only open or in-progress requests can be assigned." });
   const [account] = await database.select().from(user).where(eq(user.id, parsed.data.technicianId));

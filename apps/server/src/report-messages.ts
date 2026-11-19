@@ -2,14 +2,14 @@ import type { Database } from "@Maintenance-Request-System/db";
 import type { user } from "@Maintenance-Request-System/db/schema/auth";
 import {
   maintenanceRequest,
-  maintenanceRequestIdSchema,
   maintenanceResponse,
 } from "@Maintenance-Request-System/db/schema/maintenance-request";
 import { and, eq, inArray, sql } from "drizzle-orm";
 import { HTTPException } from "hono/http-exception";
 import { z } from "zod";
 
-import { ensureCanMessageRequest, ensureRequestExists, ensureRole } from "./ensure-functions";
+import { ensureCanMessageRequest } from "./ensure-functions";
+import { loadRequest } from "./load-request";
 
 const messageSchema = z.object({ message: z.string().trim().min(1).max(5000) }).strict();
 
@@ -19,29 +19,25 @@ export async function respondToMaintenanceRequest(
   requestId: string,
   input: unknown,
 ) {
-  const currentUser = ensureRole(actor, ["user", "technician"]);
   const parsed = messageSchema.safeParse(input);
   if (!parsed.success)
     throw new HTTPException(400, { message: "Enter a message between 1 and 5000 characters." });
 
-  const id = maintenanceRequestIdSchema.parse(requestId);
-  const [request] = await database
-    .select()
-    .from(maintenanceRequest)
-    .where(eq(maintenanceRequest.id, id));
-  ensureCanMessageRequest(currentUser, ensureRequestExists(request));
+  const existing = await loadRequest(database, requestId);
+  const id = existing.id;
+  ensureCanMessageRequest(actor, existing);
 
   // Recheck ownership or active assignment in the write so stale pages cannot send
   // messages after resolution, reassignment, or deletion.
   const permittedRequest = and(
     eq(maintenanceRequest.id, id),
-    currentUser.role === "user"
+    actor.role === "user"
       ? and(
-          eq(maintenanceRequest.requesterId, currentUser.id),
+          eq(maintenanceRequest.requesterId, actor.id),
           inArray(maintenanceRequest.status, ["open", "in_progress"]),
         )
       : and(
-          eq(maintenanceRequest.assignedToId, currentUser.id),
+          eq(maintenanceRequest.assignedToId, actor.id),
           eq(maintenanceRequest.status, "in_progress"),
         ),
   );
@@ -55,7 +51,7 @@ export async function respondToMaintenanceRequest(
           .select({
             id: sql<string>`${crypto.randomUUID()}`.as("id"),
             requestId: maintenanceRequest.id,
-            authorId: sql<string>`${currentUser.id}`.as("technician_id"),
+            authorId: sql<string>`${actor.id}`.as("technician_id"),
             message: sql<string>`${parsed.data.message}`.as("message"),
             createdAt: sql<number>`${now.getTime()}`.as("created_at"),
           })
@@ -68,5 +64,5 @@ export async function respondToMaintenanceRequest(
     throw new HTTPException(409, {
       message: "This report is no longer available for messages. Refresh the list.",
     });
-  return { ...responses[0], authorName: currentUser.name };
+  return { ...responses[0], authorName: actor.name };
 }
