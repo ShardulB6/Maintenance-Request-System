@@ -1,13 +1,19 @@
+import type {
+  ApprovalStatus,
+  StaffRole,
+  UserRole,
+} from "@Maintenance-Request-System/db/auth-constants";
+
 import { request } from "./api";
 
-export type PortalRole = "user" | "technician" | "admin";
+export type PortalRole = UserRole;
 export type Account = {
   id: string;
   name: string;
   email: string;
   role: PortalRole;
-  requestedRole: "technician" | "admin" | null;
-  approvalStatus: "pending" | "approved" | "rejected";
+  requestedRole: StaffRole | null;
+  approvalStatus: ApprovalStatus;
 };
 export type PendingAccount = Account & { createdAt: string; reviewedAt: string | null };
 

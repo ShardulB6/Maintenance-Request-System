@@ -1,5 +1,10 @@
 import { drizzleAdapter } from "@better-auth/drizzle-adapter/relations-v2";
 import type { Database } from "@Maintenance-Request-System/db";
+import {
+  approvalStatuses,
+  staffRoles,
+  userRoles,
+} from "@Maintenance-Request-System/db/auth-constants";
 import * as schema from "@Maintenance-Request-System/db/schema/auth";
 import { betterAuth } from "better-auth";
 import { APIError } from "better-auth/api";
@@ -21,18 +26,18 @@ export function createAuth(env: AuthConfig, database: Database) {
     user: {
       additionalFields: {
         role: {
-          type: [...schema.userRoles],
+          type: [...userRoles],
           required: true,
           defaultValue: "user",
           input: false,
         },
         requestedRole: {
-          type: [...schema.staffRoles],
+          type: [...staffRoles],
           required: false,
           input: true,
         },
         approvalStatus: {
-          type: [...schema.approvalStatuses],
+          type: [...approvalStatuses],
           required: true,
           defaultValue: "pending",
           input: false,

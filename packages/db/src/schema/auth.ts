@@ -1,10 +1,10 @@
 import { defineRelationsPart, sql } from "drizzle-orm";
 import { sqliteTable, text, integer, index, check } from "drizzle-orm/sqlite-core";
 
-export const userRoles = ["technician", "admin", "user"] as const;
-export type UserRole = (typeof userRoles)[number];
-export const staffRoles = ["technician", "admin"] as const;
-export const approvalStatuses = ["pending", "approved", "rejected"] as const;
+import { approvalStatuses, staffRoles, userRoles } from "../auth-constants";
+
+export { approvalStatuses, staffRoles, userRoles };
+export type { UserRole } from "../auth-constants";
 
 export const user = sqliteTable(
   "user",

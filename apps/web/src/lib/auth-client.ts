@@ -1,3 +1,8 @@
+import {
+  approvalStatuses,
+  staffRoles,
+  userRoles,
+} from "@Maintenance-Request-System/db/auth-constants";
 import { createAuthClient } from "better-auth/react";
 import { inferAdditionalFields } from "better-auth/client/plugins";
 
@@ -9,14 +14,14 @@ export const authClient = createAuthClient({
     inferAdditionalFields({
       user: {
         role: {
-          type: ["user", "technician", "admin"],
+          type: [...userRoles],
           required: true,
           defaultValue: "user",
           input: false,
         },
-        requestedRole: { type: ["technician", "admin"], required: false },
+        requestedRole: { type: [...staffRoles], required: false },
         approvalStatus: {
-          type: ["pending", "approved", "rejected"],
+          type: [...approvalStatuses],
           required: true,
           defaultValue: "pending",
           input: false,

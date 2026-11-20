@@ -297,6 +297,9 @@ importers:
 
   apps/web:
     dependencies:
+      '@Maintenance-Request-System/db':
+        specifier: workspace:*
+        version: link:../../packages/db
       '@Maintenance-Request-System/ui':
         specifier: workspace:*
         version: link:../../packages/ui
