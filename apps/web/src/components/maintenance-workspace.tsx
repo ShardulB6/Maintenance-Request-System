@@ -19,6 +19,9 @@ import { toast } from "sonner";
 import { errorMessage } from "@/lib/error-message";
 import {
   categories,
+  categoryLabels,
+  priorityLabels,
+  statusLabels,
   createMaintenanceRequest,
   deleteResolvedRequest,
   getMaintenanceRequests,
@@ -35,8 +38,9 @@ import {
 } from "@/lib/maintenance-requests";
 
 import { ErrorAlert } from "./error-alert";
+import { NativeSelect } from "./native-select";
 import { ReportAssignment } from "./report-assignment";
-import { ReportDashboard, statusLabels } from "./report-dashboard";
+import { ReportDashboard } from "./report-dashboard";
 import { ReportPriority } from "./report-priority";
 
 const date = (value: string) => new Date(value).toLocaleString();
@@ -325,17 +329,13 @@ function NewRequestForm({ onCreated }: { onCreated: (request: MaintenanceRequest
           <div className="grid gap-4 sm:grid-cols-2">
             <label className="space-y-2 text-sm font-medium">
               <span>Category</span>
-              <select
-                name="category"
-                defaultValue="general"
-                className="h-9 w-full border bg-background px-3 text-sm"
-              >
+              <NativeSelect name="category" defaultValue="general" className="w-full">
                 {categories.map((category) => (
                   <option key={category} value={category}>
-                    {category === "hvac" ? "HVAC" : category[0].toUpperCase() + category.slice(1)}
+                    {categoryLabels[category]}
                   </option>
                 ))}
-              </select>
+              </NativeSelect>
             </label>
           </div>
           <ErrorAlert error={error} />
@@ -451,11 +451,9 @@ function RequestCard({
           <MapPin size={14} className="shrink-0" />
           {request.location}
         </span>
+        <span className="capitalize">{categoryLabels[request.category]}</span>
         <span className="capitalize">
-          {request.category === "hvac" ? "HVAC" : request.category}
-        </span>
-        <span className="capitalize">
-          {request.priority ? `${request.priority} priority` : "Awaiting priority"}
+          {request.priority ? `${priorityLabels[request.priority]} priority` : "Awaiting priority"}
         </span>
       </div>
       <p className="whitespace-pre-wrap break-words text-sm">{request.description}</p>

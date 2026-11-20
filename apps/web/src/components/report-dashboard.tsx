@@ -13,23 +13,21 @@ import {
 } from "lucide-react";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 
-import type {
-  MaintenanceAssignment,
-  MaintenanceRequest,
-  MaintenancePriorityUpdate,
-  Technician,
+import {
+  categoryLabels,
+  formatDate,
+  priorities,
+  priorityLabels,
+  statusLabels,
+  type MaintenanceAssignment,
+  type MaintenanceRequest,
+  type MaintenancePriorityUpdate,
+  type Technician,
 } from "@/lib/maintenance-requests";
 
+import { NativeSelect } from "./native-select";
 import { ReportAssignment } from "./report-assignment";
 import { ReportPriority } from "./report-priority";
-
-export const statusLabels = {
-  open: "Open",
-  in_progress: "In progress",
-  resolved: "Resolved",
-  closed: "Closed",
-  cancelled: "Cancelled",
-};
 
 const priorityOrder = { urgent: 0, high: 1, normal: 2, low: 3 };
 
@@ -290,11 +288,11 @@ export function ReportDashboard({
             {role === "technician" && " · Highest priority first"}
           </p>
           <div className="flex flex-wrap items-center gap-2">
-            <select
+            <NativeSelect
+              compact
               aria-label="Filter by status"
               value={status}
               onChange={(event) => setStatus(event.target.value)}
-              className="h-8 border bg-background px-2 text-xs"
             >
               <option value="all">All statuses</option>
               {Object.entries(statusLabels).map(([value, label]) => (
@@ -302,22 +300,22 @@ export function ReportDashboard({
                   {label}
                 </option>
               ))}
-            </select>
+            </NativeSelect>
             {view === "all" && (
-              <select
+              <NativeSelect
+                compact
                 aria-label="Filter by priority"
                 value={priority}
                 onChange={(event) => setPriority(event.target.value)}
-                className="h-8 border bg-background px-2 text-xs"
               >
                 <option value="all">All priorities</option>
                 <option value="none">No priority</option>
-                {["urgent", "high", "normal", "low"].map((value) => (
+                {[...priorities].reverse().map((value) => (
                   <option key={value} value={value}>
-                    {value[0].toUpperCase() + value.slice(1)}
+                    {priorityLabels[value]}
                   </option>
                 ))}
-              </select>
+              </NativeSelect>
             )}
             {hasFilters && (
               <Button size="sm" variant="ghost" onClick={clearFilters}>
@@ -368,7 +366,7 @@ export function ReportDashboard({
                       </button>
                       <p className="mt-1 break-words text-muted-foreground">{request.location}</p>
                       <p className="mt-1 text-xs capitalize text-muted-foreground">
-                        {request.category === "hvac" ? "HVAC" : request.category}
+                        {categoryLabels[request.category]}
                       </p>
                     </td>
                     <td className="p-4">
@@ -396,13 +394,7 @@ export function ReportDashboard({
                       </td>
                     )}
                     <td className="p-4 text-muted-foreground">
-                      <p className="whitespace-nowrap">
-                        {new Date(request.createdAt).toLocaleDateString(undefined, {
-                          month: "short",
-                          day: "numeric",
-                          year: "numeric",
-                        })}
-                      </p>
+                      <p className="whitespace-nowrap">{formatDate(request.createdAt)}</p>
                       <p className="mt-1 break-words text-xs">{request.requesterName}</p>
                     </td>
                     <td className="p-4 text-right">

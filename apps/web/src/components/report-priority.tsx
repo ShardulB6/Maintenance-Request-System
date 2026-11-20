@@ -6,10 +6,13 @@ import { errorMessage } from "@/lib/error-message";
 import {
   changeRequestPriority,
   priorities,
+  priorityLabels,
   type MaintenancePriorityUpdate,
   type MaintenanceRequest,
   type RequestPriority,
 } from "@/lib/maintenance-requests";
+
+import { NativeSelect } from "./native-select";
 
 export function ReportPriority({
   request,
@@ -40,20 +43,21 @@ export function ReportPriority({
     <form onSubmit={save} className="flex min-w-40 flex-wrap items-center gap-2">
       <label className="block w-full text-sm font-medium">
         <span className="sr-only">Priority for {request.title}</span>
-        <select
+        <NativeSelect
+          compact
           key={request.priority ?? "none"}
           name="priority"
           defaultValue={request.priority ?? ""}
           disabled={busy}
-          className="h-8 w-full max-w-60 border bg-background px-2 text-xs"
+          className="w-full max-w-60"
         >
           <option value="">No priority</option>
           {priorities.map((priority) => (
             <option key={priority} value={priority}>
-              {priority[0].toUpperCase() + priority.slice(1)}
+              {priorityLabels[priority]}
             </option>
           ))}
-        </select>
+        </NativeSelect>
       </label>
       <Button type="submit" size="sm" variant="outline" disabled={busy}>
         {busy ? "Saving…" : "Save priority"}

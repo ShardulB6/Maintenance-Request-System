@@ -10,6 +10,8 @@ import {
   type Technician,
 } from "@/lib/maintenance-requests";
 
+import { NativeSelect } from "./native-select";
+
 export function ReportAssignment({
   request,
   technicians,
@@ -54,17 +56,14 @@ export function ReportAssignment({
         <span className={compact ? "sr-only" : undefined}>
           {request.assignedToId ? "Reassign technician" : "Assign technician"}
         </span>
-        <select
+        <NativeSelect
+          compact={compact}
           key={request.assignedToId ?? "unassigned"}
           name="technicianId"
           defaultValue={request.assignedToId ?? ""}
           required
           disabled={busy || !technicians.length}
-          className={
-            compact
-              ? "h-8 w-full min-w-0 max-w-60 border bg-background px-2 text-xs"
-              : "h-10 w-full min-w-0 rounded-lg border bg-background px-3 text-sm"
-          }
+          className={compact ? "w-full min-w-0 max-w-60" : "h-10 w-full min-w-0 rounded-lg"}
         >
           <option value="" disabled>
             Choose a technician
@@ -80,7 +79,7 @@ export function ReportAssignment({
               {technician.name} ({technician.email})
             </option>
           ))}
-        </select>
+        </NativeSelect>
       </label>
       {!technicians.length && (
         <p className="text-sm text-muted-foreground">

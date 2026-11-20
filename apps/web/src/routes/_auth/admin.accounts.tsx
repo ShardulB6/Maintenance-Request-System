@@ -13,6 +13,7 @@ import {
   type PendingAccount,
 } from "@/lib/accounts";
 import { errorMessage } from "@/lib/error-message";
+import { formatDate } from "@/lib/maintenance-requests";
 
 export const Route = createFileRoute("/_auth/admin/accounts")({
   beforeLoad: ({ context }) => {
@@ -173,11 +174,7 @@ function AccountApprovals() {
                       </span>
                     </td>
                     <td className="whitespace-nowrap p-4 text-muted-foreground">
-                      {new Date(account.createdAt).toLocaleDateString(undefined, {
-                        month: "short",
-                        day: "numeric",
-                        year: "numeric",
-                      })}
+                      {formatDate(account.createdAt)}
                     </td>
                     <td className="p-4">
                       <div className="flex justify-end gap-2">

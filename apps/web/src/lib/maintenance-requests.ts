@@ -31,6 +31,37 @@ export type MaintenanceRequest = NewMaintenanceRequest & {
   resolutionNotes: string | null;
   responses: MaintenanceResponse[];
 };
+
+export const statusLabels: Record<MaintenanceRequest["status"], string> = {
+  open: "Open",
+  in_progress: "In progress",
+  resolved: "Resolved",
+  closed: "Closed",
+  cancelled: "Cancelled",
+};
+
+export const categoryLabels: Record<NewMaintenanceRequest["category"], string> = {
+  plumbing: "Plumbing",
+  electrical: "Electrical",
+  hvac: "HVAC",
+  general: "General",
+};
+
+export const priorityLabels: Record<RequestPriority, string> = {
+  low: "Low",
+  normal: "Normal",
+  high: "High",
+  urgent: "Urgent",
+};
+
+export function formatDate(value: string) {
+  return new Date(value).toLocaleDateString(undefined, {
+    month: "short",
+    day: "numeric",
+    year: "numeric",
+  });
+}
+
 export type MaintenanceResolution = Pick<
   MaintenanceRequest,
   "id" | "status" | "updatedAt" | "resolvedAt" | "resolutionNotes"
