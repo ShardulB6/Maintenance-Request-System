@@ -2,7 +2,9 @@ import { Button } from "@Maintenance-Request-System/ui/components/button";
 import { createFileRoute, redirect, useRouter } from "@tanstack/react-router";
 import { Clock, RefreshCw, ShieldX } from "lucide-react";
 import { useState } from "react";
+
 import { accountDestination } from "@/lib/accounts";
+import { errorMessage } from "@/lib/error-message";
 
 export const Route = createFileRoute("/_auth/pending-approval")({
   beforeLoad: ({ context }) => {
@@ -52,7 +54,7 @@ function PendingApproval() {
               try {
                 await router.invalidate();
               } catch (cause) {
-                setError(cause instanceof Error ? cause.message : "Unable to check your status");
+                setError(errorMessage(cause, "Unable to check your status"));
               } finally {
                 setBusy(false);
               }

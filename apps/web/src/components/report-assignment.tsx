@@ -2,6 +2,7 @@ import { Button } from "@Maintenance-Request-System/ui/components/button";
 import { useState, type FormEvent } from "react";
 import { toast } from "sonner";
 
+import { errorMessage } from "@/lib/error-message";
 import {
   assignRequest,
   type MaintenanceAssignment,
@@ -32,7 +33,7 @@ export function ReportAssignment({
       onAssigned(await assignRequest(request.id, String(data.get("technicianId"))));
       toast.success("Technician assigned to the report.");
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "Unable to assign. Please try again.");
+      setError(errorMessage(cause, "Unable to assign. Please try again."));
     } finally {
       setBusy(false);
     }

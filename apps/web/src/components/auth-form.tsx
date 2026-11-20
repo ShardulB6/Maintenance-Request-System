@@ -6,8 +6,10 @@ import { Eye, EyeOff, LoaderCircle } from "lucide-react";
 import { useState, type FormEvent } from "react";
 import { z } from "zod";
 
+import { ErrorAlert } from "@/components/error-alert";
 import { accountDestination, getAccount, type PortalRole } from "@/lib/accounts";
 import { authClient } from "@/lib/auth-client";
+import { errorMessage } from "@/lib/error-message";
 
 export default function AuthForm({
   mode,
@@ -76,7 +78,7 @@ export default function AuthForm({
       }
       await navigate({ to: accountDestination(account) });
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "Unable to connect. Please try again.");
+      setError(errorMessage(cause, "Unable to connect. Please try again."));
     } finally {
       setBusy(false);
     }
@@ -150,14 +152,7 @@ export default function AuthForm({
           />
         </div>
       )}
-      {error && (
-        <p
-          role="alert"
-          className="rounded-lg border border-destructive/30 bg-destructive/10 p-3 text-sm text-destructive"
-        >
-          {error}
-        </p>
-      )}
+      <ErrorAlert error={error} />
       <Button type="submit" className="w-full" disabled={busy}>
         {busy && <LoaderCircle className="animate-spin" size={16} />}
         {busy

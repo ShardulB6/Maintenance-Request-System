@@ -1,15 +1,18 @@
 import { Button } from "@Maintenance-Request-System/ui/components/button";
+import { Input } from "@Maintenance-Request-System/ui/components/input";
 import { createFileRoute, redirect } from "@tanstack/react-router";
 import { Check, Inbox, RefreshCw, Search, ShieldCheck, Wrench, X } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
+
+import { ErrorAlert } from "@/components/error-alert";
 import {
   accountDestination,
   getPendingAccounts,
   reviewAccount,
   type PendingAccount,
 } from "@/lib/accounts";
-import { Input } from "@Maintenance-Request-System/ui/components/input";
+import { errorMessage } from "@/lib/error-message";
 
 export const Route = createFileRoute("/_auth/admin/accounts")({
   beforeLoad: ({ context }) => {
@@ -39,7 +42,7 @@ function AccountApprovals() {
     try {
       setAccounts(await getPendingAccounts());
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "Unable to load accounts");
+      setError(errorMessage(cause, "Unable to load accounts"));
     } finally {
       setRefreshing(false);
     }
@@ -56,7 +59,7 @@ function AccountApprovals() {
           : `${account.name}’s request was rejected`,
       );
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "Unable to review account");
+      setError(errorMessage(cause, "Unable to review account"));
     } finally {
       setBusy(null);
     }
@@ -132,14 +135,7 @@ function AccountApprovals() {
             />
           </div>
         </div>
-        {error && (
-          <p
-            role="alert"
-            className="m-4 rounded-lg border border-destructive/30 bg-destructive/10 p-3 text-sm text-destructive"
-          >
-            {error}
-          </p>
-        )}
+        <ErrorAlert error={error} className="m-4" />
         {visible.length ? (
           <div className="overflow-x-auto">
             <table className="w-full text-left text-sm">

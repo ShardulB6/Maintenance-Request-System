@@ -2,6 +2,7 @@ import { Button } from "@Maintenance-Request-System/ui/components/button";
 import { useState, type FormEvent } from "react";
 import { toast } from "sonner";
 
+import { errorMessage } from "@/lib/error-message";
 import {
   changeRequestPriority,
   priorities,
@@ -29,7 +30,7 @@ export function ReportPriority({
       onChanged(await changeRequestPriority(request.id, value ? (value as RequestPriority) : null));
       toast.success(value ? "Report priority updated." : "Report priority cleared.");
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "Unable to update priority. Try again.");
+      setError(errorMessage(cause, "Unable to update priority. Try again."));
     } finally {
       setBusy(false);
     }

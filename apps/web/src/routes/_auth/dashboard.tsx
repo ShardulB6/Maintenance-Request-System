@@ -2,6 +2,7 @@ import { createFileRoute, redirect } from "@tanstack/react-router";
 import { ClipboardList, ShieldCheck, Wrench } from "lucide-react";
 
 import { MaintenanceWorkspace } from "@/components/maintenance-workspace";
+import { errorMessage } from "@/lib/error-message";
 import { getAssignableTechnicians, getMaintenanceRequests } from "@/lib/maintenance-requests";
 
 export const Route = createFileRoute("/_auth/dashboard")({
@@ -22,7 +23,7 @@ export const Route = createFileRoute("/_auth/dashboard")({
       return {
         requests: [],
         technicians: [],
-        error: cause instanceof Error ? cause.message : "Unable to load requests",
+        error: errorMessage(cause, "Unable to load requests"),
       };
     }
   },

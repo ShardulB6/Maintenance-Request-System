@@ -16,6 +16,7 @@ import {
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import { toast } from "sonner";
 
+import { errorMessage } from "@/lib/error-message";
 import {
   categories,
   createMaintenanceRequest,
@@ -33,24 +34,12 @@ import {
   type Technician,
 } from "@/lib/maintenance-requests";
 
+import { ErrorAlert } from "./error-alert";
 import { ReportAssignment } from "./report-assignment";
 import { ReportDashboard, statusLabels } from "./report-dashboard";
 import { ReportPriority } from "./report-priority";
 
 const date = (value: string) => new Date(value).toLocaleString();
-const message = (error: unknown) =>
-  error instanceof Error ? error.message : "Unable to save. Please try again.";
-
-function ErrorMessage({ error }: { error: string }) {
-  return error ? (
-    <p
-      role="alert"
-      className="rounded-lg border border-destructive/30 bg-destructive/10 p-3 text-sm text-destructive"
-    >
-      {error}
-    </p>
-  ) : null;
-}
 
 export function MaintenanceWorkspace({
   role,
@@ -97,7 +86,7 @@ export function MaintenanceWorkspace({
           setError("");
         }
       } catch (cause) {
-        if (!controller.signal.aborted) setError(message(cause));
+        if (!controller.signal.aborted) setError(errorMessage(cause));
       } finally {
         if (refreshController.current === controller) {
           refreshController.current = null;
@@ -252,7 +241,7 @@ export function MaintenanceWorkspace({
             {refreshing ? "Refreshing…" : "Refresh"}
           </Button>
         </div>
-        <ErrorMessage error={error} />
+        <ErrorAlert error={error} />
         {role !== "user" ? (
           <ReportDashboard
             role={role}
@@ -301,7 +290,7 @@ function NewRequestForm({ onCreated }: { onCreated: (request: MaintenanceRequest
       form.reset();
       toast.success("Request created. Staff will set its priority and assign a technician.");
     } catch (cause) {
-      setError(message(cause));
+      setError(errorMessage(cause));
     } finally {
       setBusy(false);
     }
@@ -349,7 +338,7 @@ function NewRequestForm({ onCreated }: { onCreated: (request: MaintenanceRequest
               </select>
             </label>
           </div>
-          <ErrorMessage error={error} />
+          <ErrorAlert error={error} />
           <Button type="submit">
             <Plus size={16} />
             {busy ? "Creating…" : "Create request"}
@@ -401,7 +390,7 @@ function RequestCard({
       form.reset();
       toast.success("Message sent.");
     } catch (cause) {
-      setError(message(cause));
+      setError(errorMessage(cause));
     } finally {
       setBusy(null);
     }
@@ -416,7 +405,7 @@ function RequestCard({
       onResolved(await resolveRequest(request.id, String(data.get("resolutionNotes") ?? "")));
       toast.success("Request marked as resolved.");
     } catch (cause) {
-      setError(message(cause));
+      setError(errorMessage(cause));
     } finally {
       setBusy(null);
     }
@@ -436,7 +425,7 @@ function RequestCard({
       onDeleted(deleted.id);
       toast.success("Resolved request deleted.");
     } catch (cause) {
-      setError(message(cause));
+      setError(errorMessage(cause));
     } finally {
       setBusy(null);
     }
@@ -564,7 +553,7 @@ function RequestCard({
           </Button>
         </div>
       )}
-      <ErrorMessage error={error} />
+      <ErrorAlert error={error} />
     </article>
   );
 }

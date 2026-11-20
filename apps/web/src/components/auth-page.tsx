@@ -1,13 +1,15 @@
-import { Link, useNavigate } from "@tanstack/react-router";
 import { Button } from "@Maintenance-Request-System/ui/components/button";
+import { Link, useNavigate } from "@tanstack/react-router";
 import { ArrowRight, ClipboardList, ShieldCheck, Wrench } from "lucide-react";
 import { useState } from "react";
 
 import { accountDestination, getAccount, type PortalRole } from "@/lib/accounts";
 import { authClient } from "@/lib/auth-client";
+import { errorMessage } from "@/lib/error-message";
+
+import Loader from "./loader";
 import SignInForm from "./sign-in-form";
 import SignUpForm from "./sign-up-form";
-import Loader from "./loader";
 
 const portals = [
   { role: "user", label: "Residents", to: "/login", icon: ClipboardList },
@@ -30,7 +32,7 @@ export default function AuthPage({ role }: { role: PortalRole }) {
     try {
       await navigate({ to: accountDestination(await getAccount()) });
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "Unable to load your account");
+      setError(errorMessage(cause, "Unable to load your account"));
     } finally {
       setBusy(false);
     }
@@ -96,7 +98,7 @@ export default function AuthPage({ role }: { role: PortalRole }) {
                   const result = await authClient.signOut();
                   if (result.error) throw new Error(result.error.message ?? "Unable to sign out");
                 } catch (cause) {
-                  setError(cause instanceof Error ? cause.message : "Unable to sign out");
+                  setError(errorMessage(cause, "Unable to sign out"));
                 } finally {
                   setBusy(false);
                 }
