@@ -3,7 +3,7 @@ import type { user } from "@Maintenance-Request-System/db/schema/auth";
 import {
   maintenanceRequest,
   maintenanceRequestCategories,
-  maintenanceRequestIdSchema,
+  type MaintenanceRequestId,
 } from "@Maintenance-Request-System/db/schema/maintenance-request";
 import { HTTPException } from "hono/http-exception";
 import { z } from "zod";
@@ -36,8 +36,7 @@ export async function createMaintenanceRequest(
     .insert(maintenanceRequest)
     .values({
       ...parsed.data,
-      priority: null,
-      id: maintenanceRequestIdSchema.parse(crypto.randomUUID()),
+      id: crypto.randomUUID() as MaintenanceRequestId,
       requesterId: currentUser.id,
     })
     .returning();

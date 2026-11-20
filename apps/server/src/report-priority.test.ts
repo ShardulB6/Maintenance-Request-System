@@ -2,7 +2,7 @@ import { readFileSync, readdirSync } from "node:fs";
 import { DatabaseSync, type SQLInputValue } from "node:sqlite";
 import { URL } from "node:url";
 import type { Database } from "@Maintenance-Request-System/db";
-import { drizzle } from "drizzle-orm/sqlite-proxy";
+import { drizzle, type AsyncRemoteCallback } from "drizzle-orm/sqlite-proxy";
 import { afterEach, beforeEach, describe, expect, it } from "vite-plus/test";
 
 import { createMaintenanceRequestRoutes } from "./maintenance-requests";
@@ -53,7 +53,7 @@ beforeEach(() => {
   `);
   // D1 migrations run inside transactions with foreign keys always enabled.
   sqlite.exec(`BEGIN; ${migrationSql(latestMigration)} COMMIT;`);
-  database = drizzle(async (sql, params, method) => {
+  const execute: AsyncRemoteCallback = async (sql, params, method) => {
     const statement = sqlite.prepare(sql);
     statement.setReturnArrays(true);
     if (method === "run") {
@@ -61,6 +61,20 @@ beforeEach(() => {
       return { rows: [] };
     }
     return { rows: statement.all(...(params as SQLInputValue[])) as unknown as unknown[][] };
+  };
+  database = drizzle(execute, async (queries) => {
+    sqlite.exec("BEGIN");
+    try {
+      const results = [];
+      for (const { sql, params, method } of queries) {
+        results.push(await execute(sql, params, method));
+      }
+      sqlite.exec("COMMIT");
+      return results;
+    } catch (error) {
+      sqlite.exec("ROLLBACK");
+      throw error;
+    }
   }) as unknown as Database;
   actorId = "resident";
 });
@@ -181,5 +195,26 @@ describe("report priorities", () => {
     expect((await responseBody(response)).requests).toEqual(
       expect.arrayContaining([expect.objectContaining({ id: created.id, priority: null })]),
     );
+  });
+});
+
+describe("report message inserts", () => {
+  it.each(["resident", "technician"])("stores the author for replies from %s", async (id) => {
+    actorId = id;
+    const response = await post("/existing/responses", { message: "  A follow-up  " });
+    expect(response.status).toBe(201);
+    expect(await response.json()).toMatchObject({
+      response: {
+        requestId: "existing",
+        authorId: id,
+        authorName: id,
+        message: "A follow-up",
+      },
+    });
+    expect(
+      sqlite
+        .prepare("SELECT technician_id, message FROM maintenance_responses WHERE id != 'reply'")
+        .all(),
+    ).toEqual([{ technician_id: id, message: "A follow-up" }]);
   });
 });

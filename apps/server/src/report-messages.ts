@@ -51,7 +51,7 @@ export async function respondToMaintenanceRequest(
           .select({
             id: sql<string>`${crypto.randomUUID()}`.as("id"),
             requestId: maintenanceRequest.id,
-            authorId: sql<string>`${actor.id}`.as("technician_id"),
+            authorId: sql<string>`${actor.id}`.as("author_id"),
             message: sql<string>`${parsed.data.message}`.as("message"),
             createdAt: sql<number>`${now.getTime()}`.as("created_at"),
           })
