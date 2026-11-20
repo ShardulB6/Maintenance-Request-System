@@ -2,13 +2,14 @@ import { createFileRoute, redirect } from "@tanstack/react-router";
 import { ClipboardList, ShieldCheck, Wrench } from "lucide-react";
 
 import { MaintenanceWorkspace } from "@/components/maintenance-workspace";
+import { isAwaitingApproval } from "@/lib/accounts";
 import { errorMessage } from "@/lib/error-message";
 import { getAssignableTechnicians, getMaintenanceRequests } from "@/lib/maintenance-requests";
 
 export const Route = createFileRoute("/_auth/dashboard")({
   component: RouteComponent,
   beforeLoad: ({ context }) => {
-    if (context.account.role === "user" && context.account.requestedRole) {
+    if (isAwaitingApproval(context.account)) {
       throw redirect({ to: "/pending-approval" });
     }
   },

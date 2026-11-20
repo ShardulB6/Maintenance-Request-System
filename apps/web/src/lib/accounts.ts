@@ -17,6 +17,10 @@ export type Account = {
 };
 export type PendingAccount = Account & { createdAt: string; reviewedAt: string | null };
 
+export function isAwaitingApproval(account: Pick<Account, "role" | "requestedRole">) {
+  return account.role === "user" && !!account.requestedRole;
+}
+
 export async function getAccount() {
   return (await request<{ account: Account }>("/account")).account;
 }
@@ -33,6 +37,6 @@ export function reviewAccount(id: string, decision: "approve" | "reject") {
   );
 }
 export function accountDestination(account: Account) {
-  if (account.role === "user" && account.requestedRole) return "/pending-approval" as const;
+  if (isAwaitingApproval(account)) return "/pending-approval" as const;
   return "/dashboard" as const;
 }

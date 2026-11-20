@@ -2,7 +2,7 @@ import { Link, createFileRoute } from "@tanstack/react-router";
 import { ArrowRight, ClipboardList, Clock, House, ShieldCheck, Wrench } from "lucide-react";
 
 import AuthPage from "@/components/auth-page";
-import { accountDestination, getAccount } from "@/lib/accounts";
+import { accountDestination, getAccount, isAwaitingApproval } from "@/lib/accounts";
 import { authClient } from "@/lib/auth-client";
 
 export const Route = createFileRoute("/")({
@@ -17,7 +17,7 @@ function HomeComponent() {
   const { account } = Route.useRouteContext();
   if (!account) return <AuthPage role="user" />;
 
-  const awaitingAccess = account.role === "user" && !!account.requestedRole;
+  const awaitingAccess = isAwaitingApproval(account);
   const Icon = awaitingAccess
     ? Clock
     : account.role === "admin"

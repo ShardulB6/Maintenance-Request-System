@@ -3,12 +3,12 @@ import { createFileRoute, redirect, useRouter } from "@tanstack/react-router";
 import { Clock, RefreshCw, ShieldX } from "lucide-react";
 import { useState } from "react";
 
-import { accountDestination } from "@/lib/accounts";
+import { accountDestination, isAwaitingApproval } from "@/lib/accounts";
 import { errorMessage } from "@/lib/error-message";
 
 export const Route = createFileRoute("/_auth/pending-approval")({
   beforeLoad: ({ context }) => {
-    if (context.account.role !== "user" || !context.account.requestedRole) {
+    if (!isAwaitingApproval(context.account)) {
       throw redirect({ to: accountDestination(context.account) });
     }
   },
