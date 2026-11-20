@@ -34,7 +34,7 @@ function setup(options: { blockPendingStaff?: boolean } = {}) {
   });
   app.all("/", (c) => c.json({ account: c.get("currentUser") }));
   app.get("/http-error", () => {
-    throw new HTTPException(409, { message: "Request changed" });
+    throw new HTTPException(409, { message: "Request changed." });
   });
   app.get("/unexpected-error", () => {
     throw new Error("Database unavailable");
@@ -68,7 +68,7 @@ describe("authenticated routes", () => {
         expect(response.status).toBe(403);
         expect(response.headers.get("Cache-Control")).toBe("no-store");
         if (method !== "HEAD") {
-          expect(await response.json()).toEqual({ message: "Invalid request origin" });
+          expect(await response.json()).toEqual({ message: "Invalid request origin." });
         }
       }
       expect(getSession).not.toHaveBeenCalled();
@@ -90,7 +90,7 @@ describe("authenticated routes", () => {
     getSession.mockResolvedValue(null);
     const response = await app.request("/");
     expect(response.status).toBe(401);
-    expect(await response.json()).toEqual({ message: "Please sign in to continue" });
+    expect(await response.json()).toEqual({ message: "Please sign in to continue." });
     expect(response.headers.get("Cache-Control")).toBe("no-store");
   });
 
@@ -99,7 +99,7 @@ describe("authenticated routes", () => {
     setCurrentUser(undefined);
     const response = await app.request("/");
     expect(response.status).toBe(401);
-    expect(await response.json()).toEqual({ message: "Account not found" });
+    expect(await response.json()).toEqual({ message: "Account not found." });
   });
 
   it.each([false, true])("makes pending-staff blocking opt-in: %s", async (blockPendingStaff) => {
@@ -113,7 +113,7 @@ describe("authenticated routes", () => {
     expect(response.status).toBe(blockPendingStaff ? 403 : 200);
     if (blockPendingStaff) {
       expect(await response.json()).toEqual({
-        message: "This account does not have request access",
+        message: "This account does not have request access.",
       });
     }
   });
@@ -132,7 +132,7 @@ describe("authenticated routes", () => {
     const { app } = setup();
     const response = await app.request("/http-error");
     expect(response.status).toBe(409);
-    expect(await response.json()).toEqual({ message: "Request changed" });
+    expect(await response.json()).toEqual({ message: "Request changed." });
   });
 
   it("preserves the generic error response and router log message", async () => {

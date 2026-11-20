@@ -24,7 +24,7 @@ export function createAccountRoutes(dependencies: Dependencies) {
 
   app.use("/admin/*", async (c, next) => {
     if (c.get("currentUser").role !== "admin") {
-      throw new HTTPException(403, { message: "Only an existing admin can review accounts" });
+      throw new HTTPException(403, { message: "Only an existing admin can review accounts." });
     }
     await next();
   });

@@ -35,7 +35,7 @@ describe("report message permissions", () => {
 
   it("rejects another resident even when the report ID is known", () => {
     expect(() => ensureCanMessageRequest({ ...resident, id: "other-resident" }, report)).toThrow(
-      "You cannot access this maintenance request",
+      "You cannot access this maintenance request.",
     );
   });
 
@@ -46,7 +46,7 @@ describe("report message permissions", () => {
   it("rejects a technician after reassignment", () => {
     expect(() =>
       ensureCanMessageRequest(technician, { ...report, assignedToId: "replacement" }),
-    ).toThrow("You cannot access this maintenance request");
+    ).toThrow("You cannot access this maintenance request.");
   });
 
   it("keeps technician messaging restricted to in-progress work", () => {
@@ -57,7 +57,7 @@ describe("report message permissions", () => {
 
   it("keeps administrators read-only in the conversation", () => {
     expect(() => ensureCanMessageRequest({ id: "admin", role: "admin" }, report)).toThrow(
-      "Insufficient permissions",
+      "Insufficient permissions.",
     );
   });
 });

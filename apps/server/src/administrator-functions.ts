@@ -5,14 +5,14 @@ import { and, asc, eq, inArray, isNull, sql } from "drizzle-orm";
 import { HTTPException } from "hono/http-exception";
 import { z } from "zod";
 
-import { ensureAssigneeIsTechnician, ensureCanAssignRequest, ensureRole } from "./ensure-functions";
+import { ensureAssigneeIsTechnician, ensureRole } from "./ensure-functions";
 import { loadRequest } from "./load-request";
 
 export async function listAssignableTechnicians(
   database: Database,
   actor: typeof user.$inferSelect,
 ) {
-  ensureCanAssignRequest(actor);
+  ensureRole(actor, ["admin"]);
   // Staff approval grants the actual technician role; pending registrations remain users.
   return database
     .select({ id: user.id, name: user.name, email: user.email })
@@ -27,7 +27,7 @@ export async function assignMaintenanceRequest(
   requestId: string,
   input: unknown,
 ) {
-  ensureCanAssignRequest(actor);
+  ensureRole(actor, ["admin"]);
   const parsed = z
     .object({ technicianId: z.string().trim().min(1) })
     .strict()
@@ -103,9 +103,9 @@ export async function reviewAccountApproval(
     .object({ decision: z.enum(["approve", "reject"]) })
     .strict()
     .safeParse(input);
-  if (!parsed.success) throw new HTTPException(400, { message: "Choose approve or reject" });
+  if (!parsed.success) throw new HTTPException(400, { message: "Choose approve or reject." });
   if (targetId === reviewer.id)
-    throw new HTTPException(403, { message: "You cannot review your own account" });
+    throw new HTTPException(403, { message: "You cannot review your own account." });
   const approved = parsed.data.decision === "approve";
   // Conditional update makes simultaneous reviews safe and grants only the requested role.
   const [account] = await database
