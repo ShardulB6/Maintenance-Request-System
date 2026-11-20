@@ -1,6 +1,6 @@
 import { sql } from "drizzle-orm";
 import { sqliteTable, text, integer, index, check } from "drizzle-orm/sqlite-core";
-import z from "zod";
+import { z } from "zod";
 
 import { user } from "./auth";
 
@@ -16,6 +16,10 @@ export const maintenanceRequestStatuses = [
   "closed",
   "cancelled",
 ] as const;
+
+function enumValues(values: readonly string[]) {
+  return sql.raw(values.map((value) => `'${value.replaceAll("'", "''")}'`).join(", "));
+}
 
 export const maintenanceRequest = sqliteTable(
   "maintenance_requests",
@@ -47,15 +51,15 @@ export const maintenanceRequest = sqliteTable(
     index("maintenance_requests_status_idx").on(table.status),
     check(
       "maintenance_requests_category_check",
-      sql`${table.category} in ('plumbing', 'electrical', 'hvac', 'general')`,
+      sql`${table.category} in (${enumValues(maintenanceRequestCategories)})`,
     ),
     check(
       "maintenance_requests_priority_check",
-      sql`${table.priority} in ('low', 'normal', 'high', 'urgent')`,
+      sql`${table.priority} in (${enumValues(maintenanceRequestPriorities)})`,
     ),
     check(
       "maintenance_requests_status_check",
-      sql`${table.status} in ('open', 'in_progress', 'resolved', 'closed', 'cancelled')`,
+      sql`${table.status} in (${enumValues(maintenanceRequestStatuses)})`,
     ),
   ],
 );
