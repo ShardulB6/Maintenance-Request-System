@@ -1,17 +1,20 @@
-import { readFileSync, readdirSync } from "node:fs";
+import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { DatabaseSync, type SQLInputValue } from "node:sqlite";
 import { URL } from "node:url";
 import type { Database } from "@Maintenance-Request-System/db";
 import { drizzle, type AsyncRemoteCallback } from "drizzle-orm/sqlite-proxy";
 import { afterEach, beforeEach, describe, expect, it } from "vite-plus/test";
 
-import { createMaintenanceRequestRoutes } from "./requests/routes";
+import { createMaintenanceRequestRoutes } from "./routes";
 
-const migrations = new URL("../../../packages/db/src/migrations/", import.meta.url);
+const migrations = new URL("../../../../packages/db/src/migrations/", import.meta.url);
 const migrationNames = readdirSync(migrations)
-  .filter((name) => /^\d{14}_/.test(name))
+  .filter(
+    (name) => /^\d{14}_/.test(name) && existsSync(new URL(`${name}/migration.sql`, migrations)),
+  )
   .sort();
-const latestMigration = "20261113205019_staff_priorities";
+const latestMigration = migrationNames.at(-1);
+if (!latestMigration) throw new Error("No database migrations found");
 const migrationSql = (name: string) =>
   readFileSync(new URL(`${name}/migration.sql`, migrations), "utf8");
 const origin = "http://localhost:3001";
@@ -107,7 +110,7 @@ async function post(path: string, body: unknown) {
   });
 }
 
-describe("report priorities", () => {
+describe("maintenance request routes and migrations", () => {
   it("preserves existing priorities, replies, indexes and foreign keys during migration", () => {
     expect(
       sqlite.prepare("SELECT priority FROM maintenance_requests WHERE id='existing'").get(),
@@ -127,7 +130,7 @@ describe("report priorities", () => {
     expect(sqlite.prepare("SELECT * FROM maintenance_responses").all()).toEqual([]);
   });
 
-  it("creates resident reports without a priority", async () => {
+  it("creates resident requests without a priority", async () => {
     const response = await post("/", newRequest);
     expect(response.status).toBe(201);
     expect((await responseBody(response)).request.priority).toBeNull();
@@ -138,7 +141,7 @@ describe("report priorities", () => {
   });
 
   it.each(["resident", "pending-staff", "other-technician"])(
-    "blocks priority changes by %s, even with a known report ID",
+    "blocks priority changes by %s, even with a known request ID",
     async (id) => {
       actorId = id;
       expect((await post("/existing/priority", { priority: "urgent" })).status).toBe(403);
@@ -157,7 +160,7 @@ describe("report priorities", () => {
     }
   });
 
-  it("lets administrators prioritize reports before technician assignment", async () => {
+  it("lets administrators prioritize requests before technician assignment", async () => {
     const created = (await responseBody(await post("/", newRequest))).request;
     actorId = "admin";
     expect((await post(`/${created.id}/priority`, { priority: "normal" })).status).toBe(200);
@@ -171,12 +174,12 @@ describe("report priorities", () => {
     },
   );
 
-  it("returns 404 for a missing report", async () => {
+  it("returns 404 for a missing request", async () => {
     actorId = "admin";
     expect((await post("/missing/priority", { priority: "low" })).status).toBe(404);
   });
 
-  it("exposes unprioritized reports only within the existing role visibility", async () => {
+  it("exposes unprioritized requests only within the existing role visibility", async () => {
     const created = (await responseBody(await post("/", newRequest))).request;
     actorId = "admin";
     let response = await app().request("/");
@@ -198,7 +201,7 @@ describe("report priorities", () => {
   });
 });
 
-describe("report message inserts", () => {
+describe("request message inserts", () => {
   it.each(["resident", "technician"])("stores the author for replies from %s", async (id) => {
     actorId = id;
     const response = await post("/existing/responses", { message: "  A follow-up  " });

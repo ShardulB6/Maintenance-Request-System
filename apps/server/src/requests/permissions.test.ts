@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vite-plus/test";
 
-import { ensureCanMessageRequest } from "./requests/permissions";
+import { ensureCanMessageRequest } from "./permissions";
 
 const resident = { id: "resident", role: "user" as const };
 const technician = { id: "technician", role: "technician" as const };
@@ -10,9 +10,9 @@ const existingRequest = {
   status: "in_progress" as const,
 };
 
-describe("report message permissions", () => {
+describe("request message permissions", () => {
   it.each(["open", "in_progress"] as const)(
-    "allows the report owner to follow up on a %s report",
+    "allows the request owner to follow up on a %s request",
     (status) => {
       const request = { ...existingRequest, status };
       expect(ensureCanMessageRequest(resident, request)).toBe(request);
@@ -20,7 +20,7 @@ describe("report message permissions", () => {
   );
 
   it.each(["resolved", "closed", "cancelled"] as const)(
-    "makes a %s report read-only for its owner",
+    "makes a %s request read-only for its owner",
     (status) => {
       expect(() => ensureCanMessageRequest(resident, { ...existingRequest, status })).toThrow(
         "Messages are read-only once a report is resolved, closed, or cancelled.",
@@ -33,7 +33,7 @@ describe("report message permissions", () => {
     expect(ensureCanMessageRequest(resident, request)).toBe(request);
   });
 
-  it("rejects another resident even when the report ID is known", () => {
+  it("rejects another resident even when the request ID is known", () => {
     expect(() =>
       ensureCanMessageRequest({ ...resident, id: "other-resident" }, existingRequest),
     ).toThrow("You cannot access this maintenance request.");
