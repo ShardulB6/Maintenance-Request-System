@@ -31,6 +31,25 @@ import { ReportPriority } from "./report-priority";
 
 const priorityOrder = { urgent: 0, high: 1, normal: 2, low: 3 };
 
+const emptyStates = {
+  admin: {
+    title: "No reports yet",
+    description: "New resident reports will appear here automatically.",
+  },
+  technician: {
+    title: "No assigned reports yet",
+    description: "Reports will appear here when an administrator assigns them to you.",
+  },
+  awaitingPriority: {
+    title: "No reports awaiting priority",
+    description: "Reports without a priority will appear here.",
+  },
+  filtered: {
+    title: "No matching reports",
+    description: "Try a different search or report filter.",
+  },
+};
+
 export function ReportDashboard({
   role,
   requests,
@@ -109,6 +128,9 @@ export function ReportDashboard({
     );
   }
   const hasFilters = !!query || status !== "all" || priority !== "all" || assignee !== "all";
+  let emptyState = emptyStates[role];
+  if (hasFilters) emptyState = emptyStates.filtered;
+  else if (view === "awaiting_priority") emptyState = emptyStates.awaitingPriority;
 
   function clearFilters() {
     setSearch("");
@@ -415,24 +437,8 @@ export function ReportDashboard({
         ) : (
           <div className="space-y-3 px-5 py-16 text-center">
             <Inbox className="mx-auto text-muted-foreground" size={32} />
-            <h3 className="font-medium">
-              {hasFilters
-                ? "No matching reports"
-                : view === "awaiting_priority"
-                  ? "No reports awaiting priority"
-                  : isAdmin
-                    ? "No reports yet"
-                    : "No assigned reports yet"}
-            </h3>
-            <p className="text-sm text-muted-foreground">
-              {hasFilters
-                ? "Try a different search or report filter."
-                : view === "awaiting_priority"
-                  ? "Reports without a priority will appear here."
-                  : isAdmin
-                    ? "New resident reports will appear here automatically."
-                    : "Reports will appear here when an administrator assigns them to you."}
-            </p>
+            <h3 className="font-medium">{emptyState.title}</h3>
+            <p className="text-sm text-muted-foreground">{emptyState.description}</p>
             {hasFilters && (
               <Button size="sm" variant="outline" onClick={clearFilters}>
                 Clear filters

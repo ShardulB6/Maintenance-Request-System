@@ -13,32 +13,38 @@ export const Route = createFileRoute("/")({
   component: HomeComponent,
 });
 
+const homeCopy = {
+  user: {
+    icon: ClipboardList,
+    title: "Your maintenance requests",
+    description: "Submit a request, track its progress, and read technician responses.",
+  },
+  technician: {
+    icon: Wrench,
+    title: "Maintenance requests",
+    description: "View requests assigned by an administrator and share progress updates.",
+  },
+  admin: {
+    icon: ShieldCheck,
+    title: "Report assignments",
+    description: "Assign maintenance reports to technicians and review staff accounts.",
+  },
+  awaitingApproval: {
+    icon: Clock,
+    title: "Account verification",
+    description: "View the status of your staff access request.",
+  },
+};
+
 function HomeComponent() {
   const { account } = Route.useRouteContext();
   if (!account) return <AuthPage role="user" />;
 
-  const awaitingAccess = isAwaitingApproval(account);
-  const Icon = awaitingAccess
-    ? Clock
-    : account.role === "admin"
-      ? ShieldCheck
-      : account.role === "technician"
-        ? Wrench
-        : ClipboardList;
-  const title = awaitingAccess
-    ? "Account verification"
-    : account.role === "admin"
-      ? "Report assignments"
-      : account.role === "technician"
-        ? "Maintenance requests"
-        : "Your maintenance requests";
-  const description = awaitingAccess
-    ? "View the status of your staff access request."
-    : account.role === "admin"
-      ? "Assign maintenance reports to technicians and review staff accounts."
-      : account.role === "technician"
-        ? "View requests assigned by an administrator and share progress updates."
-        : "Submit a request, track its progress, and read technician responses.";
+  const {
+    icon: Icon,
+    title,
+    description,
+  } = isAwaitingApproval(account) ? homeCopy.awaitingApproval : homeCopy[account.role];
 
   return (
     <main className="mx-auto w-full max-w-5xl space-y-8 px-5 py-12">

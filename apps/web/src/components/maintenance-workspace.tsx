@@ -45,6 +45,40 @@ import { ReportPriority } from "./report-priority";
 
 const date = (value: string) => new Date(value).toLocaleString();
 
+const workspaceCopy = {
+  user: {
+    tag: "h2",
+    className: "",
+    icon: null,
+    label: null,
+    titleClassName: "text-xl font-semibold",
+    title: "Your requests",
+    descriptionClassName: "mt-1 text-sm text-muted-foreground",
+    description: "Track your requests and exchange messages with your technician.",
+  },
+  admin: {
+    tag: "h1",
+    className: "space-y-3",
+    icon: ShieldCheck,
+    label: "Admin workspace",
+    titleClassName: "text-3xl font-semibold tracking-tight",
+    title: "Report assignments",
+    descriptionClassName: "max-w-2xl text-muted-foreground",
+    description: "Review reports awaiting priority, set priorities, and assign technicians.",
+  },
+  technician: {
+    tag: "h1",
+    className: "space-y-3",
+    icon: Wrench,
+    label: "Technician workspace",
+    titleClassName: "text-3xl font-semibold tracking-tight",
+    title: "Assigned reports",
+    descriptionClassName: "max-w-2xl text-muted-foreground",
+    description:
+      "Review assigned reports awaiting priority, set priorities, share updates, and resolve completed work.",
+  },
+} as const;
+
 export function MaintenanceWorkspace({
   role,
   currentUserId,
@@ -199,45 +233,27 @@ export function MaintenanceWorkspace({
     );
   }
 
-  const Heading = role === "user" ? "h2" : "h1";
+  const copy = workspaceCopy[role];
+  const Heading = copy.tag;
+  const Icon = copy.icon;
 
   return (
     <div className="space-y-8">
       {role === "user" && <NewRequestForm onCreated={addRequest} />}
       <section className="space-y-8" aria-labelledby="requests-heading">
         <div className="flex flex-wrap items-start justify-between gap-4">
-          <div className={role === "user" ? "" : "space-y-3"}>
-            {role !== "user" && (
+          <div className={copy.className}>
+            {Icon && (
               <p className="flex items-center gap-2 text-sm font-medium text-muted-foreground">
-                {role === "admin" ? <ShieldCheck size={16} /> : <Wrench size={16} />}
-                {role === "admin" ? "Admin workspace" : "Technician workspace"}
+                <Icon size={16} />
+                {copy.label}
               </p>
             )}
-            <Heading
-              id="requests-heading"
-              className={
-                role === "user" ? "text-xl font-semibold" : "text-3xl font-semibold tracking-tight"
-              }
-            >
-              {role === "user"
-                ? "Your requests"
-                : role === "admin"
-                  ? "Report assignments"
-                  : "Assigned reports"}
+            <Heading id="requests-heading" className={copy.titleClassName}>
+              {copy.title}
             </Heading>
-            <p
-              className={
-                role === "user"
-                  ? "mt-1 text-sm text-muted-foreground"
-                  : "max-w-2xl text-muted-foreground"
-              }
-            >
-              {role === "user"
-                ? "Track your requests and exchange messages with your technician."
-                : role === "admin"
-                  ? "Review reports awaiting priority, set priorities, and assign technicians."
-                  : "Review assigned reports awaiting priority, set priorities, share updates, and resolve completed work."}{" "}
-              Updates appear automatically about every 5 seconds.
+            <p className={copy.descriptionClassName}>
+              {copy.description} Updates appear automatically about every 5 seconds.
             </p>
           </div>
           <Button variant="outline" onClick={() => void refresh()} disabled={refreshing}>
