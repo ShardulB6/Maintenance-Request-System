@@ -6,15 +6,12 @@ import {
 import { asc, desc, eq, getTableColumns, inArray } from "drizzle-orm";
 import { alias } from "drizzle-orm/sqlite-core";
 
-import { assignMaintenanceRequest, listAssignableTechnicians } from "./administrator-functions";
-import { createAuthenticatedRoutes, type Dependencies } from "./authenticated-routes";
-import {
-  deleteResolvedMaintenanceRequest,
-  resolveMaintenanceRequest,
-} from "./technician-functions";
-import { createMaintenanceRequest } from "./user-functions";
-import { respondToMaintenanceRequest } from "./report-messages";
-import { changeMaintenanceRequestPriority } from "./report-priority";
+import { assignMaintenanceRequest, listAssignableTechnicians } from "./assignment";
+import { createAuthenticatedRoutes, type Dependencies } from "../authenticated-routes";
+import { deleteResolvedMaintenanceRequest, resolveMaintenanceRequest } from "./resolution";
+import { createMaintenanceRequest } from "./creation";
+import { respondToMaintenanceRequest } from "./messages";
+import { changeMaintenanceRequestPriority } from "./priority";
 
 export function createMaintenanceRequestRoutes(dependencies: Dependencies) {
   const app = createAuthenticatedRoutes(dependencies, {

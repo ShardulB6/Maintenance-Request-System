@@ -5,7 +5,7 @@ import {
 } from "@Maintenance-Request-System/db/schema/maintenance-request";
 import { eq } from "drizzle-orm";
 
-import { ensureRequestExists } from "./ensure-functions";
+import { ensureRequestExists } from "./permissions";
 
 export async function loadRequest(database: Database, requestId: string) {
   const id = maintenanceRequestIdSchema.parse(requestId);

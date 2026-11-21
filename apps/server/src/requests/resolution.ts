@@ -5,7 +5,8 @@ import { and, eq } from "drizzle-orm";
 import { HTTPException } from "hono/http-exception";
 import { z } from "zod";
 
-import { ensureCanChangeRequestStatus, ensureRole } from "./ensure-functions";
+import { ensureRole } from "../permissions";
+import { ensureCanChangeRequestStatus } from "./permissions";
 import { loadRequest } from "./load-request";
 
 const resolutionSchema = z

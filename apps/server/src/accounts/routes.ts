@@ -1,7 +1,7 @@
 import { HTTPException } from "hono/http-exception";
 
-import { listPendingAccountApprovals, reviewAccountApproval } from "./administrator-functions";
-import { createAuthenticatedRoutes, type Dependencies } from "./authenticated-routes";
+import { listPendingAccountApprovals, reviewAccountApproval } from "./approvals";
+import { createAuthenticatedRoutes, type Dependencies } from "../authenticated-routes";
 
 export function createAccountRoutes(dependencies: Dependencies) {
   const app = createAuthenticatedRoutes(dependencies, {

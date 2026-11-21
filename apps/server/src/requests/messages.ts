@@ -8,7 +8,7 @@ import { and, eq, inArray, sql } from "drizzle-orm";
 import { HTTPException } from "hono/http-exception";
 import { z } from "zod";
 
-import { ensureCanMessageRequest } from "./ensure-functions";
+import { ensureCanMessageRequest } from "./permissions";
 import { loadRequest } from "./load-request";
 
 const messageSchema = z.object({ message: z.string().trim().min(1).max(5000) }).strict();

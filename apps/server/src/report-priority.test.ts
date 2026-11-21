@@ -5,7 +5,7 @@ import type { Database } from "@Maintenance-Request-System/db";
 import { drizzle, type AsyncRemoteCallback } from "drizzle-orm/sqlite-proxy";
 import { afterEach, beforeEach, describe, expect, it } from "vite-plus/test";
 
-import { createMaintenanceRequestRoutes } from "./maintenance-requests";
+import { createMaintenanceRequestRoutes } from "./requests/routes";
 
 const migrations = new URL("../../../packages/db/src/migrations/", import.meta.url);
 const migrationNames = readdirSync(migrations)
@@ -15,7 +15,7 @@ const latestMigration = "20261113205019_staff_priorities";
 const migrationSql = (name: string) =>
   readFileSync(new URL(`${name}/migration.sql`, migrations), "utf8");
 const origin = "http://localhost:3001";
-const newReport = {
+const newRequest = {
   title: "Leaking tap",
   description: "The kitchen tap drips.",
   location: "Unit 204",
@@ -128,13 +128,13 @@ describe("report priorities", () => {
   });
 
   it("creates resident reports without a priority", async () => {
-    const response = await post("/", newReport);
+    const response = await post("/", newRequest);
     expect(response.status).toBe(201);
     expect((await responseBody(response)).request.priority).toBeNull();
   });
 
   it("rejects a priority supplied by a resident on creation", async () => {
-    expect((await post("/", { ...newReport, priority: "urgent" })).status).toBe(400);
+    expect((await post("/", { ...newRequest, priority: "urgent" })).status).toBe(400);
   });
 
   it.each(["resident", "pending-staff", "other-technician"])(
@@ -158,7 +158,7 @@ describe("report priorities", () => {
   });
 
   it("lets administrators prioritize reports before technician assignment", async () => {
-    const created = (await responseBody(await post("/", newReport))).request;
+    const created = (await responseBody(await post("/", newRequest))).request;
     actorId = "admin";
     expect((await post(`/${created.id}/priority`, { priority: "normal" })).status).toBe(200);
   });
@@ -177,7 +177,7 @@ describe("report priorities", () => {
   });
 
   it("exposes unprioritized reports only within the existing role visibility", async () => {
-    const created = (await responseBody(await post("/", newReport))).request;
+    const created = (await responseBody(await post("/", newRequest))).request;
     actorId = "admin";
     let response = await app().request("/");
     expect((await responseBody(response)).requests).toEqual(

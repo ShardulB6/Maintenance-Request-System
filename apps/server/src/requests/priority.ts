@@ -8,7 +8,7 @@ import { and, eq, isNull } from "drizzle-orm";
 import { HTTPException } from "hono/http-exception";
 import { z } from "zod";
 
-import { ensureCanChangeRequestPriority } from "./ensure-functions";
+import { ensureCanChangeRequestPriority } from "./permissions";
 import { loadRequest } from "./load-request";
 
 const prioritySchema = z

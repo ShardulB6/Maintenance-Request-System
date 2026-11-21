@@ -3,8 +3,8 @@ import { cors } from "hono/cors";
 import { logger } from "hono/logger";
 
 import { ENV } from "./env.server";
-import { createAccountRoutes } from "./account-approvals";
-import { createMaintenanceRequestRoutes } from "./maintenance-requests";
+import { createAccountRoutes } from "./accounts/routes";
+import { createMaintenanceRequestRoutes } from "./requests/routes";
 import { createAuth, getDb } from "./services";
 
 const app = new Hono();

@@ -1,9 +1,8 @@
-import type { Session } from "@Maintenance-Request-System/auth";
-import type { UserRole } from "@Maintenance-Request-System/db/schema/auth";
 import type { maintenanceRequest } from "@Maintenance-Request-System/db/schema/maintenance-request";
 import { HTTPException } from "hono/http-exception";
 
-type UserWithRole = Pick<Session["user"], "id" | "role">;
+import { ensureRole, type UserWithRole } from "../permissions";
+
 type Request = Pick<
   typeof maintenanceRequest.$inferSelect,
   "requesterId" | "assignedToId" | "status"
@@ -18,17 +17,6 @@ const statusTransitions: Record<RequestStatus, readonly RequestStatus[]> = {
   closed: [],
   cancelled: [],
 };
-
-export function ensureRole<User extends UserWithRole>(
-  user: User,
-  allowedRoles: readonly UserRole[],
-): User {
-  if (!allowedRoles.includes(user.role)) {
-    throw new HTTPException(403, { message: "Insufficient permissions." });
-  }
-
-  return user;
-}
 
 export function ensureRequestExists<T extends Request>(request: T | null | undefined): T {
   if (request == null) {

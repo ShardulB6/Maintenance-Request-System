@@ -8,7 +8,7 @@ import {
 import { HTTPException } from "hono/http-exception";
 import { z } from "zod";
 
-import { ensureRole } from "./ensure-functions";
+import { ensureRole } from "../permissions";
 
 const createRequestSchema = z
   .object({
