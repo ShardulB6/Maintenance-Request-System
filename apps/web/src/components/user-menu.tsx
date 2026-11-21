@@ -8,48 +8,29 @@ import {
   DropdownMenuTrigger,
 } from "@Maintenance-Request-System/ui/components/dropdown-menu";
 import { SidebarMenuButton, useSidebar } from "@Maintenance-Request-System/ui/components/sidebar";
-import { Skeleton } from "@Maintenance-Request-System/ui/components/skeleton";
-import { Link, useNavigate } from "@tanstack/react-router";
-import { LogIn, UserRound } from "lucide-react";
+import { useNavigate } from "@tanstack/react-router";
+import { UserRound } from "lucide-react";
 
+import type { Account } from "@/lib/accounts";
 import { authClient } from "@/lib/auth-client";
 
-export default function UserMenu() {
+export default function UserMenu({ account }: { account: Account }) {
   const navigate = useNavigate();
   const { isMobile, setOpenMobile } = useSidebar();
-  const { data: session, isPending } = authClient.useSession();
-
-  if (isPending) {
-    return <Skeleton className="h-9 w-full" />;
-  }
-
-  if (!session) {
-    return (
-      <SidebarMenuButton
-        render={<Link to="/login" />}
-        tooltip="Sign in"
-        aria-label="Sign in"
-        onClick={() => setOpenMobile(false)}
-      >
-        <LogIn />
-        <span>Sign In</span>
-      </SidebarMenuButton>
-    );
-  }
 
   return (
     <DropdownMenu>
       <DropdownMenuTrigger
-        title={session.user.name}
+        title={account.name}
         render={
           <SidebarMenuButton
-            tooltip={session.user.name}
-            aria-label={`Account menu for ${session.user.name}`}
+            tooltip={account.name}
+            aria-label={`Account menu for ${account.name}`}
           />
         }
       >
         <UserRound />
-        <span className="flex-1 truncate">{session.user.name}</span>
+        <span className="flex-1 truncate">{account.name}</span>
       </DropdownMenuTrigger>
       <DropdownMenuContent
         side={isMobile ? "top" : "right"}
@@ -57,9 +38,9 @@ export default function UserMenu() {
         className="w-60 max-w-[calc(100vw-2rem)] bg-card"
       >
         <DropdownMenuGroup>
-          <DropdownMenuLabel>My Account</DropdownMenuLabel>
+          <DropdownMenuLabel>My account</DropdownMenuLabel>
           <DropdownMenuSeparator />
-          <DropdownMenuItem>{session.user.email}</DropdownMenuItem>
+          <DropdownMenuLabel className="font-normal">{account.email}</DropdownMenuLabel>
           <DropdownMenuItem
             variant="destructive"
             onClick={() => {
@@ -76,7 +57,7 @@ export default function UserMenu() {
               });
             }}
           >
-            Sign Out
+            Sign out
           </DropdownMenuItem>
         </DropdownMenuGroup>
       </DropdownMenuContent>

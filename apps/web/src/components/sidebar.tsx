@@ -16,19 +16,18 @@ import {
 import { Link, useRouterState } from "@tanstack/react-router";
 import { ClipboardList, House, ShieldCheck, Wrench } from "lucide-react";
 
-import { authClient } from "@/lib/auth-client";
+import type { Account } from "@/lib/accounts";
 
 import { ModeToggle } from "./mode-toggle";
 import UserMenu from "./user-menu";
 
-export default function AppSidebar() {
-  const { data: session } = authClient.useSession();
+export default function AppSidebar({ account }: { account: Account }) {
   const pathname = useRouterState({ select: (state) => state.location.pathname });
   const { setOpenMobile } = useSidebar();
   const links = [
     { to: "/", label: "Home", icon: House },
     { to: "/dashboard", label: "Dashboard", icon: ClipboardList },
-    ...(session?.user.role === "admin"
+    ...(account.role === "admin"
       ? [{ to: "/admin/accounts", label: "Account approvals", icon: ShieldCheck } as const]
       : []),
   ] as const;
@@ -89,7 +88,7 @@ export default function AppSidebar() {
             <ModeToggle />
           </SidebarMenuItem>
           <SidebarMenuItem>
-            <UserMenu />
+            <UserMenu account={account} />
           </SidebarMenuItem>
         </SidebarMenu>
       </SidebarFooter>

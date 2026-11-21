@@ -1,30 +1,24 @@
 import { SidebarProvider, SidebarTrigger } from "@Maintenance-Request-System/ui/components/sidebar";
 import { Toaster } from "@Maintenance-Request-System/ui/components/sonner";
 import { TooltipProvider } from "@Maintenance-Request-System/ui/components/tooltip";
-import {
-  HeadContent,
-  Outlet,
-  createRootRouteWithContext,
-  useRouterState,
-} from "@tanstack/react-router";
+import { HeadContent, Outlet, createRootRoute, useRouterState } from "@tanstack/react-router";
 
 import AppSidebar from "@/components/sidebar";
 import { ThemeProvider } from "@/components/theme-provider";
 
 import "../index.css";
 
-export interface RouterAppContext {}
-
-export const Route = createRootRouteWithContext<RouterAppContext>()({
+export const Route = createRootRoute({
   component: RootComponent,
   head: () => ({
     meta: [
       {
-        title: "Maintenance-Request-System",
+        title: "Maintenance Request System",
       },
       {
         name: "description",
-        content: "Maintenance-Request-System is a web application",
+        content:
+          "Submit maintenance requests, track repairs, and coordinate updates with your management team.",
       },
     ],
     links: [
@@ -37,11 +31,10 @@ export const Route = createRootRouteWithContext<RouterAppContext>()({
 });
 
 function RootComponent() {
-  const showSidebar = useRouterState({
+  const account = useRouterState({
     select: (state) =>
-      state.matches.some(
-        (match) => match.routeId === "/_auth" || (match.routeId === "/" && !!match.context.account),
-      ),
+      state.matches.find((match) => match.routeId === "/_auth" || match.routeId === "/")?.context
+        .account,
   });
 
   return (
@@ -54,9 +47,9 @@ function RootComponent() {
         storageKey="vite-ui-theme"
       >
         <TooltipProvider>
-          {showSidebar ? (
+          {account ? (
             <SidebarProvider className="min-h-dvh">
-              <AppSidebar />
+              <AppSidebar account={account} />
               <div className="flex min-w-0 flex-1 flex-col">
                 <header className="flex h-12 shrink-0 items-center gap-3 border-b px-4">
                   <SidebarTrigger />

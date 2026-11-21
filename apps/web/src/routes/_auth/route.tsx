@@ -12,7 +12,7 @@ export const Route = createFileRoute("/_auth")({
         to: "/login",
       });
     }
-    return { session, account: await getAccount() };
+    return { account: await getAccount() };
   },
 });
 
