@@ -4,9 +4,5 @@ import { redirectIfAuthenticated } from "@/lib/auth-navigation";
 
 export const Route = createFileRoute("/login")({
   beforeLoad: redirectIfAuthenticated,
-  component: RouteComponent,
+  component: () => <AuthPage role="user" />,
 });
-
-function RouteComponent() {
-  return <AuthPage role="user" />;
-}

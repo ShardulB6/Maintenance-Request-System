@@ -7,9 +7,8 @@ import { accountDestination, getAccount, type PortalRole } from "@/lib/accounts"
 import { authClient } from "@/lib/auth-client";
 import { errorMessage } from "@/lib/error-message";
 
+import AuthForm from "./auth-form";
 import Loader from "./loader";
-import SignInForm from "./sign-in-form";
-import SignUpForm from "./sign-up-form";
 
 const portals = [
   { role: "user", label: "Residents", to: "/login", icon: ClipboardList },
@@ -22,6 +21,7 @@ export default function AuthPage({ role }: { role: PortalRole }) {
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const [formActive, setFormActive] = useState(false);
+  const mode = signingUp ? "sign-up" : "sign-in";
   const { data: session, isPending } = authClient.useSession();
   const showSession = session && !formActive;
   const navigate = useNavigate();
@@ -107,16 +107,12 @@ export default function AuthPage({ role }: { role: PortalRole }) {
               Sign out to use another account
             </Button>
           </div>
-        ) : signingUp ? (
-          <SignUpForm
-            role={role}
-            onSwitchToSignIn={() => setSigningUp(false)}
-            onSubmitStart={() => setFormActive(true)}
-          />
         ) : (
-          <SignInForm
+          <AuthForm
+            key={mode}
+            mode={mode}
             role={role}
-            onSwitchToSignUp={() => setSigningUp(true)}
+            onSwitch={() => setSigningUp(!signingUp)}
             onSubmitStart={() => setFormActive(true)}
           />
         )}
