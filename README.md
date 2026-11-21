@@ -1,16 +1,14 @@
-# Maintenance-Request-System
-
-This project was created with [Better-T-Stack](https://github.com/AmanVarshney01/create-better-t-stack), a modern TypeScript stack that combines React, TanStack Router, Hono, and more.
+# Maintenance Request System
 
 ## Use case
 
 The system helps residents report maintenance issues in a residential building. Administrators assign reports to approved technicians, who share updates and resolve their assigned requests. Administrators also control staff access by reviewing technician and admin registrations.
 
-| Role              | What they can do                                                                                                                                                                                                                                                                                                                                                                             |
-| ----------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Resident (`user`) | Submit a request with a title, description, location, category (plumbing, electrical, HVAC, or general). New requests have no priority; staff set it after review. View their own requests, statuses, and assigned technicians. Exchange messages with technicians on their own reports, while reports are open or in progress, including before assignment. Resolved reports are read-only. |
-| Technician        | View a dashboard of requests assigned to them by an administrator and click a report to read its details. Set or clear priority on their assigned reports. Post updates, resolve their in-progress requests with optional notes, and delete their resolved requests.                                                                                                                         |
-| Administrator     | Set or clear report priorities, view reports awaiting priority, review technician workloads, search and filter reports, and assign or reassign active reports through `/dashboard`. Review, approve, or reject new staff accounts through `/admin/accounts`.                                                                                                                                 |
+| Role              | What they can do                                                                             |
+| ----------------- | -------------------------------------------------------------------------------------------- |
+| Resident (`user`) | Create and track their requests; message technicians while work is open or in progress.      |
+| Technician        | Prioritize assigned requests, exchange messages, resolve work, and delete resolved requests. |
+| Administrator     | Prioritize and assign requests; approve or reject staff access through `/admin/accounts`.    |
 
 ### Example: reporting a leaking kitchen tap
 
@@ -27,24 +25,9 @@ Technician and admin accounts require approval from an existing administrator be
 
 Only administrators and the assigned technician can set, change, or clear a report's priority. Residents see the current priority but cannot choose one on submission or change it through the API. New reports start without a priority. Both staff dashboards have an **Awaiting priority** view containing reports without a priority; technicians see only their assigned reports. Save priority directly in a report row or in its detail view. Saving a priority removes the report from this view; clearing it returns the report to the view.
 
-Apply the `staff_priorities` migration before running this version against an existing database. Local development applies it automatically on startup. Existing report priorities, assignments, and messages are preserved.
-
 Administrators see report totals, unassigned reports, work in progress, and resolved reports. The technician workload panel shows each technician’s active and total assignments; select a technician or **Unassigned** to filter the report table. Assign or reassign active reports directly from a row or from the report’s detail view.
 
 Technicians see a dashboard of their own assigned reports, ordered by priority (urgent, high, normal, low, then reports without a priority), with newest reports first within each priority. The dashboard also shows progress and priority counts. Both staff dashboards support search, status and priority filters. Select **View report** to read the full description, location, requester, assignment, responses, and resolution notes. Residents can send messages on their own open or in-progress reports; conversations become read-only after resolution, closure, or cancellation; residents, assigned technicians, and administrators can read the conversation, with each message labeled by sender. Technicians can post updates and resolve work from this view. **Back to reports** returns to the dashboard with its filters preserved. Assignments and updates refresh automatically about every five seconds.
-
-## Features
-
-- **TypeScript** - For type safety and improved developer experience
-- **TanStack Router** - File-based routing with full type safety
-- **TailwindCSS** - Utility-first CSS for rapid UI development
-- **Shared UI package** - shadcn/ui primitives live in `packages/ui`
-- **Hono** - Lightweight, performant server framework
-- **workers** - Runtime environment
-- **Drizzle** - TypeScript-first ORM
-- **Cloudflare D1** - Database engine
-- **Authentication** - Better-Auth
-- **Vite+** - Unified Vite toolchain, workspace task runner, linting, and formatting
 
 ## Sign-in and account verification
 
@@ -55,8 +38,6 @@ Technicians see a dashboard of their own assigned reports, ordered by priority (
 - `/admin/accounts`: existing admins review new technician and admin accounts, with role filters, search, approval, and rejection.
 
 Staff registration records the requested role but keeps the account's actual role as `user`. Only an existing admin can grant the requested role. Rejected accounts do not receive staff access. Reviews record the reviewing admin and timestamp; repeated reviews are rejected. Pending staff cannot enter the dashboard or review accounts. Account approval is separate from email verification.
-
-Apply the new `account_approvals` database migration before running this version against an existing database. The migration adds columns without rebuilding the user table or removing existing records.
 
 If there is no admin yet, the system owner must provision the first admin before staff requests can be approved.
 
@@ -196,32 +177,6 @@ To apply local migrations without starting the API:
 pnpm --filter server run db:migrate:local
 ```
 
-## UI Customization
-
-React web apps in this stack share shadcn/ui primitives through `packages/ui`.
-
-- Change design tokens and global styles in `packages/ui/src/styles/globals.css`
-- Update shared primitives in `packages/ui/src/components/*`
-- Adjust shadcn aliases or style config in `packages/ui/components.json` and `apps/web/components.json`
-
-### Add more shared components
-
-Run this from the project root to add more primitives to the shared UI package:
-
-```bash
-npx shadcn@latest add accordion dialog popover sheet table -c packages/ui
-```
-
-Import shared components like this:
-
-```tsx
-import { Button } from "@Maintenance-Request-System/ui/components/button";
-```
-
-### Add app-specific blocks
-
-If you want to add app-specific blocks instead of shared primitives, run the shadcn CLI from `apps/web`.
-
 ## Environment Configuration
 
 Keep local environment values in one ignored `.env` at the repository root. See [Configure the environment](#1-configure-the-environment) for the local values and secret generation command.
@@ -270,28 +225,51 @@ Local accounts and passwords are not copied into production. Keep the deployed `
 
 ## Project Structure
 
-```
+```text
 Maintenance-Request-System/
 ├── apps/
-│   ├── web/         # Frontend application (React + TanStack Router)
-│   └── server/      # Backend API (Hono)
+│   ├── web/src/
+│   │   ├── components/             # React views and shared app components
+│   │   ├── lib/                    # API clients, account helpers, and labels
+│   │   └── routes/                 # TanStack Router pages and layouts
+│   └── server/src/
+│       ├── accounts/
+│       │   ├── approvals.ts        # Staff approval queries and reviews
+│       │   └── routes.ts           # Current account and approval endpoints
+│       ├── requests/
+│       │   ├── assignment.ts       # Technician selection and assignment
+│       │   ├── creation.ts
+│       │   ├── load-request.ts
+│       │   ├── messages.ts
+│       │   ├── permissions.ts
+│       │   ├── priority.ts
+│       │   ├── resolution.ts       # Resolution and deletion
+│       │   ├── routes.ts
+│       │   ├── permissions.test.ts
+│       │   └── requests.integration.test.ts
+│       ├── authenticated-routes.ts # Session loading and shared HTTP behavior
+│       ├── permissions.ts          # Shared role guard
+│       ├── services.ts             # Database and authentication factories
+│       └── index.ts                # API entry point
 ├── packages/
-│   ├── ui/          # Shared shadcn/ui components and styles
-│   ├── auth/        # Authentication configuration & logic
-│   └── db/          # Database schema & queries
+│   ├── auth/                       # Better Auth configuration
+│   ├── config/                     # Shared TypeScript configuration
+│   ├── db/src/
+│   │   ├── auth-constants.ts        # Dependency-free role and approval enums
+│   │   ├── migrations/
+│   │   └── schema/
+│   ├── infra/                      # Alchemy deployment configuration
+│   └── ui/src/                     # Shared primitives, hooks, and styles
+└── scripts/dev-tunnel.mjs
 ```
 
-Server actions are organized by role in `apps/server/src`:
+The server uses **request** in code identifiers. `accounts/routes.ts` serves the current account and staff approvals; `requests/routes.ts` serves request listing and actions. Both use the shared authenticated router setup, while write queries recheck permissions and current state to reject stale updates.
 
-- `administrator-functions.ts`: list technicians, assign or reassign active maintenance reports, list pending staff accounts, and approve or reject them.
-- `technician-functions.ts`: resolve assigned requests and delete assigned resolved requests.
-- `report-priority.ts`: validate and save priority changes from administrators and assigned technicians.
-- `report-messages.ts`: validate and save messages from report owners and assigned technicians. Existing technician replies are preserved; no database migration is needed.
-- `user-functions.ts`: create maintenance requests.
-- `role-functions.ts`: shared role predicates.
-- `ensure-functions.ts`: shared authentication and request permission guards.
+Server tests cover authentication middleware, request permission guards, route behavior, and migration safety:
 
-`account-approvals.ts` and `maintenance-requests.ts` handle HTTP routing and call the role actions. Maintenance request listing is shared by all three roles and stays in `maintenance-requests.ts`.
+```bash
+pnpm exec vp test run apps/server/src
+```
 
 ## Available Scripts
 
@@ -301,7 +279,7 @@ Server actions are organized by role in `apps/server/src`:
 - `pnpm run dev:server`: Start only the server
 - `pnpm run dev:tunnel`: Start the app with a temporary Cloudflare HTTPS URL
 - `pnpm run check-types`: Check TypeScript types across all apps
-- `pnpm run db:generate`: Generate database client/types
+- `pnpm run db:generate`: Generate SQL migrations from schema changes
 - `pnpm run check`: Run Vite+ format/lint checks and workspace TypeScript checks
 - `pnpm run lint`: Run Vite+ lint checks
 - `pnpm run format`: Run Vite+ formatting

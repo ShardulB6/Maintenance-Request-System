@@ -72,7 +72,6 @@ export const maintenanceResponse = sqliteTable(
       .$type<MaintenanceRequestId>()
       .notNull()
       .references(() => maintenanceRequest.id, { onDelete: "cascade" }),
-    // Keep the existing SQL column so stored technician replies remain intact.
     authorId: text("technician_id")
       .notNull()
       .references(() => user.id, { onDelete: "restrict" }),

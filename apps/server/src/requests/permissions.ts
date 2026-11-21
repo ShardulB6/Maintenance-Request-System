@@ -38,8 +38,7 @@ export function ensureCanViewRequest<T extends Request>(user: UserWithRole, requ
   throw new HTTPException(403, { message: "You cannot access this maintenance request." });
 }
 
-// Residents can follow up on their own reports until the work is resolved.
-// Technician replies require an active assignment, as before.
+// Residents can follow up on their own requests until the work is resolved.
 export function ensureCanMessageRequest<T extends Request>(user: UserWithRole, request: T): T {
   ensureRole(user, ["user", "technician"]);
   const viewable = ensureCanViewRequest(user, request);

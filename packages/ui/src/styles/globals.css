@@ -7,8 +7,6 @@
 @custom-variant dark (&:is(.dark *));
 
 :root {
-  /* HuskyVote palette: cream surfaces, sage accents, forest green actions.
-     Source: ShardulB6/SolanaVotingWebsite, voting-shell.tsx and poll-dashboard.tsx. */
   color-scheme: light;
   --background: #f8f9f6;
   --foreground: #1c1917;
